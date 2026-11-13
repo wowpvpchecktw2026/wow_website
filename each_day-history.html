@@ -604,7 +604,7 @@
             }).join(text.includes("\r\n") ? "\r\n" : "\n");
         }
 
-        const additionalDescriptionTemplates = [
+        const additionalDescriptionTemplates_10 = [
             "Several players have previously encountered these characters and observed the following behaviors: they attempt to output some damage or healing stats to make it harder for the system to detect anomalies, and may even allow other players to get 1 or 2 wins to avoid extreme win-loss ratios. However, their actual purpose remains rating-farming. We kindly request conduct a thorough investigation into these accounts.",
             "Some players have encountered these characters and noticed a few patterns. They try to generate some damage or healing numbers so the system can't easily detect abnormal behavior. They might even let other players win 1 or 2 matches to keep their win-loss record from looking too extreme, but their real goal is still rating-farming. Please investigate these accounts thoroughly.",
             "",
@@ -613,6 +613,15 @@
             "Several players describe a similar pattern involving these characters: they contribute some damage or healing and may let other players win 1 or 2 matches to make the results seem less suspicious. Despite these efforts to avoid extreme win-loss ratios, the underlying activity appears to be rating-farming. We ask that these accounts receive a thorough investigation.",
             "Some players notice that these characters generate damage or healing stats and allow 1 or 2 wins to disguise suspected rating-farming. Please investigate these accounts.",
             "These characters may use damage or healing numbers and occasional wins for others to make coordinated rating-farming less obvious. Please review their match records."
+        ];
+
+        const additionalDescriptionTemplates_11 = [
+            "These accounts appear to be manipulating the matchmaking queue and coordinating rating manipulation to artificially secure high rankings. They have already occupied the top positions across multiple class specializations, effectively monopolizing the available seasonal reward spots and leaving legitimate players with very limited opportunities to earn these rewards. Recently, their participation in matches has noticeably decreased. This may indicate that they believe they have already established sufficient control over the rankings and can influence who ultimately secures the top positions, whether through members of their own circle or players involved in horse-trading with them.",
+            "I've noticed they're queuing up noticeably less, largely because their alts are already blatantly monopolizing the class ladders and gatekeeping who gets to push rank. Honestly, I'm pretty disappointed with the current state of the TW realms.",
+            "I've noticed that all of their characters are clearly monopolizing the rankings across every class, allowing them to manipulate and decide who gets the top 0.1% achievement. As a regular player, I feel powerless about the current situation and hope the official team will investigate and take disciplinary action.",
+            "",
+            "It has become evident that this group's characters are monopolizing the leaderboards across all classes and actively manipulating who receives the top 0.1% achievement. This severely undermines the competitive integrity of the game. As an ordinary player, I have no way to counter this on my own, and I strongly urge the team to investigate this win-trading/manipulation behavior and issue appropriate penalties.",
+            "Honestly, it's disheartening as a regular player to see the same group's characters completely monopolizing the leaderboards across every single class. They literally have the power to gatekeep and decide who gets the top 0.1% achievement. We feel completely powerless right now, and we really hope the devs step in, investigate this manipulation, and take action.",        
         ];
 
         function buildEmailBody(item) {
@@ -654,11 +663,18 @@
                 const targetMonth_end = 11;
                 const reportDate = new Date(Date.UTC(year, month - 1, day));
                 if (reportDate.getUTCFullYear() === year && reportDate.getUTCMonth() === month - 1 &&
-                    reportDate.getUTCDate() === day && reportDate.getTime() >= Date.UTC(2026, targetMonth_begin - 1, 1) &&
-                    reportDate.getTime() < Date.UTC(2026, targetMonth_end - 1, 2)) {
-                    const selectedDescription = additionalDescriptionTemplates[Math.floor(Math.random() * additionalDescriptionTemplates.length)];
-                    if (selectedDescription.trim() !== "") {
-                        additionalDescription = "\n\n" + sperateSymbol + " Behavioral Pattern Analysis:\n" + selectedDescription;
+                    reportDate.getUTCDate() === day) {
+                    if (month === 11) {
+                        const selectedDescription = additionalDescriptionTemplates_11[Math.floor(Math.random() * additionalDescriptionTemplates_11.length)];
+                        if (selectedDescription.trim() !== "") {
+                            additionalDescription = "\n\n" + sperateSymbol + " Additional observation: \n" + selectedDescription;
+                        }
+                    } else if (reportDate.getTime() >= Date.UTC(2026, targetMonth_begin - 1, 1) &&
+                        reportDate.getTime() < Date.UTC(2026, targetMonth_end - 1, 2)) {
+                        const selectedDescription = additionalDescriptionTemplates_10[Math.floor(Math.random() * additionalDescriptionTemplates_10.length)];
+                        if (selectedDescription.trim() !== "") {
+                            additionalDescription = "\n\n" + sperateSymbol + " Behavioral Pattern Analysis:\n" + selectedDescription;
+                        }
                     }
                 }
             }
