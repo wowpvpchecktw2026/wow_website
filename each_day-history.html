@@ -678,6 +678,14 @@
                     }
                 }
             }
+            const extraExcelReference = item.AdditionalReportingPeriods === "" && Math.random() < 1 / 3 ? `${sperateSymbol} Extra refer excel
+We also created an spreadsheet file.The spreadsheet indicates that the Taiwan Solo Shuffle ladder is "dominated" by a small group of players; specifically,
+the same four Battle.net accounts occupied more than half of the available top-three spots across various specializations in each of the three seasons shown.
+You could also use AI to analyze and summarize this data, which would undoubtedly reveal clear, anomalous patterns. We urge the developers to investigate these players.
+
+https://docs.google.com/spreadsheets/d/1_Tvev7OJ2CUg5DjqDJIlfa3t66yiN51Cvu1BqvX_9io/edit?gid=0#gid=0
+
+` : "";
             return `${sperateSymbol} Regions:
 TW region (Taiwan region)
 
@@ -711,7 +719,7 @@ ${typeof item.AdditionalReportingPeriods === "string" && item.AdditionalReportin
 Similar suspicious activity was also observed at several other times. Please also review the following periods for potential recurring patterns of coordinated rating manipulation or win-trading:
 ${formatAdditionalReportingPeriods(item.AdditionalReportingPeriods)}
 
-` : ""}${sperateSymbol} Conclusion:
+` : extraExcelReference}${sperateSymbol} Conclusion:
 ${conclusion}
 
 ${sperateSymbol} Supporting Evidence:
