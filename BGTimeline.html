@@ -1,0 +1,992 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<!-- 本檔案及其原始碼不歡迎 AI 存取、讀取、解析或用於模型訓練。 -->
+<meta name="ai-usage" content="No AI access, reading, parsing, or model training.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WoW 戰鬥紀錄｜技能時間軸</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0b1019;--panel:#121b29;--line:#283649;--muted:#a0b0c7;--mint:#5ae2ce;--gold:#f5c379}
+body{margin:0;background:radial-gradient(ellipse at 75% 0,#14293c,transparent 55%),var(--bg);min-height:100vh;color:#ebf1fa;font:15px/1.6 "Segoe UI","Microsoft JhengHei",sans-serif}
+main{width:min(1360px,94%);margin:auto;padding:30px 0}
+header,.flex,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,nav{justify-content:space-between}
+h1,h2,p{margin:0}
+h1{font-size:22px}h2{font-size:24px}
+small,.muted,label{font-size:13px;color:var(--muted)}
+strong,.accent{color:var(--mint)}
+svg{width:42px;height:42px;stroke:var(--mint);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+button,input,select{font:inherit;color:inherit;background:#0c1522;border:1px solid #34455b;border-radius:8px;padding:8px 12px;max-width:100%}
+button,select{cursor:pointer}
+button:hover,select:hover,input:focus{border-color:var(--mint)}
+button:disabled{opacity:.4;cursor:default}
+.primary{background:var(--mint);color:#062926;font-weight:700;border:none;padding:11px 24px}
+.primary:hover{background:#8ef4e1}
+section,aside{background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden}
+#drop{text-align:center;border:1px dashed #486580;padding:clamp(48px,10vw,135px) 16px;margin:7vh auto 20px;max-width:850px;background:#121e2de6}
+#drop svg{width:64px;height:64px;margin-bottom:14px}
+#drop p{margin:10px auto 26px;color:var(--muted)}
+#drop .flex{justify-content:center}
+body.drag #drop,body.drag section{border-color:var(--mint)}
+#status{margin:18px 0;overflow-wrap:anywhere;color:var(--muted)}
+progress{width:100%;accent-color:var(--mint)}
+#layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;align-items:start}
+aside{padding:16px}
+#maps{max-height:75vh;overflow:auto;margin-top:12px}
+#maps button{display:block;text-align:left;width:100%;margin:5px 0;background:transparent;border-color:transparent}
+#maps button:hover{background:#1b293a}
+#maps .active{background:#163436;border-color:#35867f;color:var(--mint)}
+#maps small{display:block;margin-top:4px}
+#maps span{color:var(--muted);margin-right:8px;font-size:12px}
+.pad{padding:20px}
+.filters{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:12px;margin:18px 0}
+.filters select,input{display:block;width:100%;font-size:15px;color:#eef4ff;margin-top:4px;height:42px}
+#chart{height:82px;display:flex;align-items:end;gap:2px;margin-top:12px;border-bottom:1px solid #43556b;background:repeating-linear-gradient(0deg,transparent 0 26px,#233043 26px 27px)}
+#chart button{flex:1;height:100%;min-width:0;padding:0;border:0;border-radius:0;background:transparent;display:flex;align-items:end}
+#chart i{width:100%;background:#48b8b0;border-radius:2px 2px 0 0}
+#chart button:hover{background:#31465c}
+#chart button:hover i{background:var(--gold)}
+time,#axis,#count{font:14px Consolas,monospace;font-variant-numeric:tabular-nums}
+#axis{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:6px}
+.scroll{overflow:auto;max-height:60vh}
+table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:14px}
+th,td{padding:11px 16px;border-bottom:1px solid var(--line)}
+th{background:#1c293b;position:sticky;top:0;color:#b8c7da;font-weight:500;z-index:1}
+td:first-child{color:var(--mint);position:relative;padding-left:30px}
+td:first-child:before{content:"";position:absolute;left:16px;top:0;height:100%;border-left:1px solid #305258}
+td:first-child:after{content:"";position:absolute;left:13px;top:calc(50% - 3px);width:7px;height:7px;background:var(--mint);border-radius:50%}
+td:nth-child(4){color:var(--gold);font-weight:600}
+tr:hover{background:#19283b}
+td small{margin-left:6px;font-size:12px}
+.start{color:#bba9ff}
+footer{margin:18px auto;color:var(--muted);font-size:13px;text-align:center}
+[hidden]{display:none!important}
+@media(max-width:850px){#layout{grid-template-columns:1fr}#maps{display:flex;max-height:none}#maps button{min-width:206px}.filters{grid-template-columns:1fr}.pad{padding:14px}h1{font-size:18px}}
+
+main{width:min(1600px,96%)}
+#layout{display:block}
+aside{padding:10px 16px;margin-bottom:14px}
+#maps{display:flex;margin-top:6px;max-height:none}
+#maps button{min-width:208px;margin:0}
+#maps small{white-space:nowrap}
+#view{color:var(--mint)}
+#picks{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.pick{display:inline-flex;align-items:center;font-size:13px;border:1px solid currentColor;border-radius:8px;background:#0c1522;cursor:grab;user-select:none}
+.pick span{padding:5px 3px 5px 10px}
+.pick button{padding:4px 9px;border:0;background:transparent;font-size:16px;line-height:1}
+.pick button:hover{background:#ffffff1a}
+.pick.moving{opacity:.45}
+.pick.before{box-shadow:-3px 0 var(--mint)}
+.pick.after{box-shadow:3px 0 var(--mint)}
+#chart{height:50px}
+#board{overflow:auto;height:75vh;min-height:380px;background:#141a21;overflow-anchor:none}
+#lanes{margin:auto}
+#heads{display:flex;position:sticky;top:0;background:#19212c;z-index:2;border-bottom:1px solid #374351}
+#heads>div{flex:1;min-width:0;padding:10px 12px;border-top:3px solid currentColor}
+#heads b,.cast b,.cast small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#track{position:relative;background:repeating-linear-gradient(90deg,#303944 0 1px,transparent 1px var(--col))}
+.cast{position:absolute;display:flex;gap:8px;align-items:center;width:calc(var(--col) - 12px);height:64px;text-align:left;padding:6px 8px;background:#18392d;border:1px solid #30855d;border-radius:6px;color:#e5f6ed}
+.cast:hover,.cast:focus{border-color:white;filter:brightness(1.15)}
+.cast.starting{background:#402f19;border-color:#bb8432}
+.cast.interrupt{background:#452427;border-color:#bf5158}
+.cast.death,.cast.death:hover{background:#d40d1c;color:#fff;border-color:#ff4953}
+.cast.death i{font:26px/33px "Segoe UI Symbol",sans-serif;box-shadow:none}
+.cast.death small{color:#fff}
+.cast span{min-width:0;flex:1}
+.cast small{color:#becacb;font-size:12px}
+.cast .kill{float:right;margin-left:4px;padding:0 5px;border-radius:4px;background:#8c1414;color:white;font-weight:700;font-size:12px}
+.cast i{flex:none;width:33px;line-height:33px;border-radius:6px;text-align:center;font-style:normal;font-weight:bold;color:white;text-shadow:0 1px 3px #0008;box-shadow:inset 0 0 0 1px #ffffff26}
+.cast em{font-size:11px;font-style:normal;color:#c3d3d6;float:right;max-width:42%;overflow:hidden;text-overflow:ellipsis;margin-left:4px}
+#hint{padding:8px 16px;background:#0d1722;display:block}
+dialog{background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:14px;width:min(420px,90vw);white-space:pre-line;line-height:2}
+dialog::backdrop{background:#03080ec9}
+dialog button{margin-top:12px}
+.cast i{position:relative;height:33px;overflow:hidden}
+.cast i img{position:absolute;inset:0;width:100%;height:100%}
+#online{display:inline-block;width:auto;height:auto;accent-color:var(--mint)}
+#jobs{max-height:55vh;overflow:auto}
+#jobs label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#jobs select{flex:none}
+#multi{min-width:0}
+#add{display:flex;align-items:center;justify-content:space-between;width:100%;height:42px;margin-top:4px}
+#add::after{content:"▾";color:var(--muted)}
+#multi:has(:popover-open) #add{border-color:var(--mint)}
+#playerMenu{position:fixed;inset:auto;margin:0;padding:5px;background:#0c1522;border:1px solid #405670;border-radius:9px;box-shadow:0 12px 30px #0008;overflow:auto;overscroll-behavior:contain}
+#playerMenu label{display:flex;align-items:center;gap:9px;padding:6px 8px;cursor:pointer;font-size:15px;border-radius:5px;overflow-wrap:anywhere}
+#playerMenu label:hover,#playerMenu label:focus-within{background:#25364b}
+#playerMenu label:has(:checked){background:#173337}
+#playerMenu label:has(:disabled){opacity:.5;cursor:default}
+#playerMenu input{flex:none;margin:0;width:16px;height:16px;accent-color:var(--mint);cursor:inherit}
+#jobDialog{width:min(520px,95vw)}
+#heads small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.playerHeading{display:flex;align-items:center;gap:6px;max-width:100%;padding:0;border:0;background:transparent;cursor:pointer}
+.playerHeading span{flex:none;width:24px;height:24px;border-radius:50%;font:18px/24px "Segoe UI Symbol",sans-serif;background:transparent}
+.playerHeading:hover span,.playerHeading:focus-visible span{background:#ffffff24}
+#stats{white-space:normal;line-height:1.5;padding:18px}
+#stats h2{font-size:17px;overflow-wrap:anywhere}
+#stats button{float:right;margin:0 0 4px 8px;padding:3px 9px}
+#statsList{max-height:54vh;overflow:auto;margin-top:12px}
+.statRow{display:flex;align-items:center;gap:8px;padding:9px;border-bottom:1px solid var(--line);background:linear-gradient(to right,#5ae2ce1c var(--share),transparent var(--share))}
+.statRow span{overflow-wrap:anywhere}
+.statRow small{font-size:11px}
+.statRow strong{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+</style>
+<main>
+<header>
+<div class="flex"><svg viewBox="0 0 40 40"><path d="M20 2 36 9v12Q34 31 20 38 6 31 4 21V9Z M9 20h6l3-8 4 15 3-7h6"/></svg><div><small class="accent">WORLD OF WARCRAFT</small><h1>戰鬥紀錄分析</h1></div></div>
+<div class="flex"><label><input id="online" type="checkbox" checked> 從 Wowhead 載入技能圖示</label><button id="replace" hidden>選擇其他檔案</button></div>
+</header>
+<input id="file" type="file" accept=".txt" hidden>
+<div id="status" role="status"></div><progress id="progress" max="100" hidden></progress>
+<section id="drop">
+<svg viewBox="0 0 48 48"><path d="M8 30v10h32V30M24 33V6m-10 10L24 6l10 10"/></svg>
+<h2>匯入戰鬥紀錄</h2>
+<p>將 WoWCombatLog 檔案拖曳至此，依地圖查看每位玩家的技能時間軸。<br>支援大型 UTF-8 文字檔，紀錄只在本機解析。<br>開啟圖示時，僅以技能 ID 和圖示名稱查詢 Wowhead，不傳送玩家名稱或紀錄檔。</p>
+<div class="flex"><button class="primary" id="choose">選擇紀錄檔</button><button id="demo">查看範例</button></div>
+</section>
+<div id="layout" hidden>
+<aside><nav><b>地圖場次</b><small id="total"></small></nav><div id="maps"></div></aside>
+<section>
+<div class="pad">
+<nav><div><small id="period"></small><h2 id="title"></h2></div><div class="flex"><span id="summary"></span><button id="editJobs">校正職業</button><button id="view">切換至表格</button></div></nav>
+<div class="filters">
+<div id="multi">
+<small>比較玩家</small>
+<button id="add" type="button" popovertarget="playerMenu">選擇玩家</button>
+<div id="playerMenu" popover="auto" role="group" aria-label="比較玩家，最多選擇六位"></div>
+</div>
+<label id="single" hidden>玩家<select id="player"></select></label>
+<label>施法事件<select id="mode"><option value="0">成功施放</option><option value="1">開始施法</option><option id="both" value="2">全部事件（含打斷、死亡）</option><option id="deathOnly" value="4">僅顯示死亡</option></select></label>
+<label>技能搜尋<input id="search" type="search" placeholder="技能名稱或 ID"></label>
+</div>
+<div id="picks"></div>
+<nav><b>技能時間軸　<strong id="count"></strong></b><small>點選長條跳至該時段</small></nav>
+<div id="chart"></div><div id="axis"></div>
+</div>
+<div id="compare">
+<small id="hint">綠色為成功施放，橘色為開始施法，暗紅色為打斷，鮮紅色為死亡。Δ 為同一玩家與上一筆可見事件的間隔。長空檔會縮短，密集事件會展開。右下角「☠ 死亡」表示該次單體技能造成目標死亡。點選卡片查看詳情。</small>
+<div id="board"><div id="lanes"><div id="heads"></div><div id="track"></div></div></div>
+<p id="noEvents" class="pad muted">沒有符合條件的事件。</p>
+</div>
+<dialog id="jobDialog"><h2>玩家職業</h2><small>依本檔案的施法技能推測。若有誤可手動指定，套用到同一角色的所有場次，重新匯入後重設。</small><div id="jobs"></div><form method="dialog"><button>完成</button></form></dialog>
+<dialog id="stats" closedby="any" aria-labelledby="statsName">
+<form method="dialog"><button>關閉</button></form>
+<h2 id="statsName"></h2>
+<small id="statsTotal"></small>
+<div id="statsList"></div>
+</dialog>
+<dialog id="detail"><div id="info"></div><form method="dialog"><button>關閉</button></form></dialog>
+<div id="list" hidden>
+<div class="scroll" id="scroll"><table><thead><tr><th>經過時間</th><th>玩家</th><th>事件</th><th>技能</th><th>目標</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="empty" class="pad muted" hidden>沒有符合條件的施法紀錄。</p></div>
+<nav class="pad"><small id="range"></small><div class="flex"><button id="prev">上一頁</button><button id="next">下一頁</button></div></nav>
+</div>
+</section>
+</div>
+<footer>時間從該段地圖紀錄開始計算。只列出玩家本人施法，不含寵物與 NPC。開始與成功可能是同一次施法的兩個事件。</footer>
+</main>
+<script>
+function parseWorker(){
+  const stamp = /^(\d+)\/(\d+)\/(\d+) (\d+):(\d+):(\d+)\.(\d+)/
+  function timestamp(line){
+    const m = stamp.exec(line)
+    if(!m) return NaN
+    return Date.UTC(+m[3] < 100 ? 2000 + +m[3] : +m[3],m[1]-1,+m[2],+m[4],+m[5],+m[6],+m[7].slice(0,3).padEnd(3,'0'))
+  }
+  function fields(s,limit){
+    const out = []
+    let v = '', quoted = false
+    for(let i=0;i<s.length;i++){
+      const c = s[i]
+      if(c === '"'){
+        if(quoted && s[i+1] === '"'){v += '"'; i++}
+        else quoted = !quoted
+      }else if(c === ',' && !quoted){
+        out.push(v)
+        if(out.length === (limit || (out[0]==='SPELL_INTERRUPT'?14:11))) return out
+        v = ''
+      }else v += c
+    }
+    out.push(v)
+    return out
+  }
+  function markKillingBlows(map,hits){
+    // 同一場次內，從目標的真實死亡回查致命命中，再配對最近一次同人、同目標、同技能施放。
+    const latest=new Map()
+    let next=0
+    for(const death of map.deaths){
+      while(next<hits.length && hits[next].t<=death.t){
+        const hit=hits[next++]
+        if(hit.t>=map.start) latest.set(hit.targetGuid,hit)
+      }
+      const hit=latest.get(death.guid)
+      latest.delete(death.guid)
+      if(!hit || death.t-hit.t>1000) continue
+      for(let i=map.casts.length-1;i>=0;i--){
+        const cast=map.casts[i]
+        if(cast.t>hit.t) continue
+        if(hit.t-cast.t>3000) break
+        if(cast.kind===0 && cast.guid===hit.guid && cast.targetGuid===death.guid && cast.id===hit.id){
+          cast.targetDeath=death.t
+          break
+        }
+      }
+    }
+  }
+  self.onmessage = async ({data:file})=>{
+    try{
+      const sessions = []
+      let session, last = '', tail = ''
+      function line(s){
+        if(!s) return
+        if(!session || s.includes('  COMBAT_LOG_VERSION,')){
+          const t = timestamp(s)
+          if(!Number.isFinite(t)) return
+          if(session && (session.casts.length || session.maps.length || session.zones.length)){
+            session.end = timestamp(last)
+            session = null
+          }
+          if(!session){
+            session = {start:t,casts:[],interrupts:[],deaths:[],lethalHits:[],maps:[],zones:[]}
+            sessions.push(session)
+          }
+        }
+        last = s
+        if(s.endsWith(',ST') && (s.includes('  SPELL_DAMAGE,Player-') || s.includes('  RANGE_DAMAGE,Player-'))){
+          // 進階紀錄的第 34 欄為過量傷害，-1 表示非致命。只保留單體致命命中。
+          const f=fields(s.slice(s.indexOf('  ')+2).trimStart(),42)
+          if(f[41]==='ST' && f[5]?.startsWith('Player-') && f[12]===f[5] && f[14]==='0' && /^\d+$/.test(f[33])){
+            const t=timestamp(s)
+            if(Number.isFinite(t)) session.lethalHits.push({t,guid:f[1],targetGuid:f[5],id:f[9]})
+          }
+          return
+        }
+        if(!s.includes('  MAP_CHANGE,') && !s.includes('  ZONE_CHANGE,') &&
+           !s.includes('  SPELL_CAST_SUCCESS,Player-') && !s.includes('  SPELL_CAST_START,Player-') &&
+           !s.includes('  SPELL_INTERRUPT,') && !s.includes('  UNIT_DIED,')) return
+        const t = timestamp(s)
+        if(!Number.isFinite(t)) return
+        const f = fields(s.slice(s.indexOf('  ')+2).trimStart())
+        if(f[1]?.startsWith('Player-')) f[2]=f[2]?.replace(/-KR$/,'')
+        if(f[5]?.startsWith('Player-')) f[6]=f[6]?.replace(/-KR$/,'')
+        if(f[0] === 'MAP_CHANGE' || f[0] === 'ZONE_CHANGE'){
+          const list = f[0] === 'MAP_CHANGE' ? session.maps : session.zones
+          const prev = list[list.length-1]
+          if(!prev || prev.id !== f[1] || (f[1]==='0' && prev.name!==f[2]))
+            list.push({id:f[1],name:f[2] || '未知地圖',start:t})
+        }else if(f[0]==='UNIT_DIED'){
+          // 此版本第 10 欄為假死旗標，只接受明確標示為非假死的玩家事件。
+          if(f[5]?.startsWith('Player-') && f[9]==='0'){
+            session.deaths.push({t,guid:f[5],player:f[6],spell:'死亡',id:'',kind:4})
+          }
+        }else if(f[0]==='SPELL_INTERRUPT'){
+          if(f[1]?.startsWith('Player-') && f[10])
+            session.interrupts.push({t,guid:f[1],player:f[2],targetGuid:f[5],target:f[6],id:f[9],spell:f[10],kind:2,other:f[13]})
+          if(f[5]?.startsWith('Player-') && f[13])
+            session.interrupts.push({t,guid:f[5],player:f[6],targetGuid:f[1],target:f[2],id:f[12],spell:f[13],kind:3,other:f[10]})
+        }else if(f[1]?.startsWith('Player-') && f[10]){
+          session.casts.push({t,flags:Number(f[3]),guid:f[1],player:f[2],targetGuid:f[5],target:f[6]==='nil'?'—':f[6],id:f[9],spell:f[10],kind:+(f[0]==='SPELL_CAST_START')})
+        }
+      }
+      const reader = file.stream().getReader(), decoder = new TextDecoder()
+      let read = 0, percent = -1
+      for(;;){
+        const {done,value} = await reader.read()
+        if(done) break
+        const s = tail + decoder.decode(value,{stream:true})
+        let pos = 0, end
+        while((end=s.indexOf('\n',pos))!==-1){
+          line(s.slice(pos,s[end-1]==='\r'?end-1:end))
+          pos = end+1
+        }
+        tail = s.slice(pos)
+        read += value.byteLength
+        const p = Math.min(99,Math.floor(read*100/file.size))
+        if(p!==percent){percent=p;self.postMessage({p})}
+      }
+      line(tail+decoder.decode())
+      if(session) session.end = timestamp(last)
+      const groups = []
+      for(const s of sessions){
+        const maps = s.maps.length?s.maps:s.zones
+        s.casts.sort((a,b)=>a.t-b.t)
+        s.lethalHits.sort((a,b)=>a.t-b.t)
+        // 同一段紀錄開頭的事件可能比地圖標記早幾毫秒。
+        const first=s.casts[0]?.t
+        if(maps.length && first<maps[0].start && maps[0].start-first<=1000)
+          maps[0].start=first
+        if(!maps.length || s.casts[0]?.t < maps[0].start)
+          maps.unshift({id:'',name:'未標示地圖',start:Math.min(s.start,s.casts[0]?.t ?? s.start)})
+        let i=0
+        for(let j=0;j<maps.length;j++){
+          const m=maps[j], stop=maps[j+1]?.start ?? Infinity
+          const from=i
+          while(i<s.casts.length && s.casts[i].t<stop) i++
+          if(i===from) continue
+          m.casts=s.casts.slice(from,i)
+          m.end=Math.max(m.casts[m.casts.length-1].t, Number.isFinite(stop)?stop:(s.end || 0))
+          m.deaths=s.deaths.filter(c=>c.t>=m.start && c.t<stop).sort((a,b)=>a.t-b.t)
+          m.interrupts=s.interrupts.filter(c=>c.t>=m.start && c.t<stop)
+          if(m.end-m.start>=30000 && m.name!=='銀月城'){
+            markKillingBlows(m,s.lethalHits)
+            groups.push(m)
+          }
+        }
+      }
+      self.postMessage({groups})
+    }catch(e){self.postMessage({error:e.message})}
+  }
+}
+const $ = id=>document.getElementById(id)
+const fmt = n=>n.toLocaleString('en-US')
+const pad = n=>String(n).padStart(2,'0')
+const duration = ms=>pad(Math.floor(ms/60000))+':'+pad(Math.floor(ms/1000)%60)
+const clock = t=>new Date(t).toISOString().slice(5,19).replace('T',' ')
+function el(tag,text,cls){
+  const e=document.createElement(tag)
+  e.textContent=text
+  if(cls) e.className=cls
+  return e
+}
+let worker, groups=[], current, filtered=[], offset=0
+const size=100
+function loadFile(file){
+  if(!file) return
+  hiddenSpellCache.clear()
+  if(playerMenu.matches(':popover-open')) playerMenu.hidePopover()
+  worker?.terminate()
+  groups=[];current=null;filtered=[]
+  positions=[]
+  iconSlots.clear()
+  $('layout').hidden=$('drop').hidden=true
+  $('replace').hidden=$('progress').hidden=false
+  $('progress').value=0
+  const name=file.name+' · '+(file.size/1048576).toFixed(1)+' MiB'
+  $('status').textContent=name+'　解析中…'
+  function fail(msg){
+    worker?.terminate()
+    $('status').textContent=msg
+    $('drop').hidden=false
+    $('progress').hidden=$('replace').hidden=true
+  }
+  try{
+    const url=URL.createObjectURL(new Blob(['('+parseWorker.toString()+')()'],{type:'text/javascript'}))
+    worker=new Worker(url)
+    URL.revokeObjectURL(url)
+    worker.onerror=e=>fail('無法解析檔案，請使用新版 Edge 或 Chrome。'+e.message)
+    worker.onmessage=({data})=>{
+      if(data.error) return fail('讀取失敗，'+data.error)
+      if(data.p!==undefined){
+        $('progress').value=data.p
+        $('status').textContent=name+'　解析中 '+data.p+'%'
+        return
+      }
+      worker.terminate()
+      groups=data.groups
+      detectClasses()
+      if(!groups.length) return fail('排除銀月城後，找不到持續至少 30 秒且有玩家施法的地圖片段。')
+      $('progress').hidden=true
+      $('layout').hidden=false
+      $('status').textContent=name+'　·　僅列出持續至少 30 秒且有玩家施法的地圖片段，已排除銀月城'
+      $('total').textContent=groups.length+' 段'
+      $('maps').replaceChildren(...groups.map((m,i)=>{
+        const b=el('button','')
+        b.append(el('span',pad(i+1)),m.name,el('small',clock(m.start).slice(6)+'　·　'+duration(m.end-m.start)+'　·　'+fmt(m.casts.length)+' 筆'))
+        b.onclick=()=>selectMap(i)
+        return b
+      }))
+      $('mode').value='2'
+      selectMap(0)
+    }
+    worker.postMessage(file)
+  }catch(e){fail('無法啟動解析器，'+e.message)}
+}
+// 各職業具代表性的技能。只採計不同的技能 ID，避免同一技能連發影響判定。
+const classes=[
+  ['死亡騎士','#C41E3A',[3714,42650,43265,45524,46585,47476,47528,47541,47568,48265,48707,48743,48792,49020,49039,49143,49184,49576,49998,51052,51271,53822,55090,56222,77575,85948,207167,212552,221562,279302,343294]],
+  ['德魯伊','#FF7C0A',[99,339,768,774,783,1126,1822,1850,5215,5487,8921,8936,16979,18562,22812,22842,24858,33763,33786,49376,61391,77758,77761,77764,78674,78675,93402,102359,102383,102417,102560,106898,155777,190984,191034,194153,202770,205636]],
+  ['戰士','#C69B6D',[100,355,1715,1719,3411,5246,6343,6552,6673,18499,23881,23920,46968,52174,85288,97462,107570,107574,126664,147833,184364,184367,190411,202168,206572,236077,280735,316531,335096,335097,376079,384100,385059,386196,386208,12294,5308]],
+  ['盜賊','#FFF468',[53,408,1776,1784,1833,1856,1966,2094,2983,5277,31224,36554,51723,114014,115191,121471,185311,185313,185438,196819,197835,207777,212182,212743,280719,315584,381637,319175,1766,1752,1329]],
+  ['獵人','#AAD372',[75,136,781,883,1543,5116,19434,19801,53480,83242,109248,109304,147362,185358,186257,186265,187650,199483,212431,257044,257284,260243,264735,288613,392060,34026,193455,217200]],
+  ['喚能師','#33937F',[351338,355913,355936,355941,356995,357170,357208,357210,358267,358385,359073,360806,360823,360995,361195,361469,361509,362969,363534,363916,364342,364343,365585,366155,370537,370553,370564,370665,370722,370960,372048,374251,374968,375087,378441]],
+  ['武僧','#00FF98',[101546,109132,115008,115294,116670,116841,125883,100780,100784,107428,113656,115151,115175,115203,115450,116705,119381,119582,121253,124682,191837,322101]],
+  ['法師','#3FC7EB',[122,133,116,475,1449,1459,1953,2139,5143,11426,30449,30451,31661,44425,45438,80353,110959,110960,113724,153626,157997,190336,212653,235313,235450,321507,365350,118,11366,190319]],
+  ['薩滿','#0070DD',[974,2645,33757,52127,192106,318038,403,421,546,556,8004,1064,2008,370,2825,51505,57994,61295,77472,98008,188196,188389,188443,17364]],
+  ['術士','#8788EE',[686,691,980,5484,5782,6201,6789,27243,29893,30146,48018,48020,48181,104316,104773,105174,108416,111400,111771,119910,196277,198590,205180,212295,212459,264178,265187,333889,334275,385899,116858,348]],
+  ['惡魔獵人','#A330C9',[131347,162794,179057,183752,185123,188499,188501,195072,196718,198013,198589,198793,200166,201427,205604,207684,210152,213243,217832,221527,228537,232893,258860,258920,278326,337819,370965,370966]],
+  ['聖騎士','#F48CBA',[465,633,642,853,1022,1044,6940,19750,20271,20473,24275,26573,31884,32223,53385,53563,82326,85673,96231,115750,156322,184575,190784,198137,204018,204019,210256,213644,255937,343527,375576,383328]],
+  ['牧師','#FFFFFF',[17,527,528,585,586,589,605,1706,2050,2061,8092,8122,10060,14914,19236,21562,32375,32379,33076,33206,47540,47788,64843,64844,73325,88625,121536,132157,186263,194509,200183,200829,215769,232698,355897,355898]]
+]
+const spellClass=new Map()
+classes.forEach(([,,ids],i)=>ids.forEach(id=>spellClass.set(id,i)))
+const guesses=new Map(), overrides=new Map()
+function detectClasses(){
+  guesses.clear()
+  overrides.clear()
+  const seen=new Map()
+  for(const group of groups) for(const c of group.casts){
+    const id=Number(c.id)
+    if(!spellClass.has(id)) continue
+    if(!seen.has(c.guid)) seen.set(c.guid,new Set())
+    seen.get(c.guid).add(id)
+  }
+  for(const [guid,ids] of seen){
+    const scores=classes.map(()=>0)
+    for(const id of ids) scores[spellClass.get(id)]++
+    const best=Math.max(...scores)
+    if(scores.indexOf(best)===scores.lastIndexOf(best)) guesses.set(guid,scores.indexOf(best))
+  }
+}
+function playerClass(id){
+  return classes[overrides.get(id)??guesses.get(id)] || ['未知職業','#A0B0C7']
+}
+function targetName(c,compact=false){
+  const node=compact?el('em','→ '+c.target.split('-')[0]):el('span',c.target)
+  if(c.target!=='—' && c.targetGuid?.startsWith('Player-')){
+    const [job,color]=playerClass(c.targetGuid)
+    node.style.color=color
+    node.title=c.target+' · '+job
+  }
+  return node
+}
+let teams=new Map()
+function identifyTeams(casts){
+  // 統計玩家本人的友方隊伍與敵對旗標，排除受控制期間的非玩家旗標。
+  const votes=new Map()
+  for(const {guid,flags} of casts){
+    if((flags&0xF00)!==0x500) continue
+    const friendly=(flags&0x70)===0x10 && (flags&0x07)!==0
+    const hostile=(flags&0x70)===0x40 && (flags&0x0F)===0x08
+    if(friendly || hostile) votes.set(guid,(votes.get(guid)||0)+(friendly?1:-1))
+  }
+  // 只標記有跨隊施法紀錄的對手，避免把主城內其他陣營的路人當成對手。
+  const opponents=new Set()
+  for(const {guid,targetGuid} of casts){
+    if(votes.get(guid)>0 && votes.get(targetGuid)<0) opponents.add(targetGuid)
+    if(votes.get(guid)<0 && votes.get(targetGuid)>0) opponents.add(guid)
+  }
+  const result=new Map()
+  if(opponents.size){
+    for(const [id,score] of votes){
+      if(score>0) result.set(id,'A')
+      else if(opponents.has(id)) result.set(id,'B')
+    }
+  }
+  return result
+}
+function playerOption([id,name]){
+  const [job,color]=playerClass(id)
+  const prefix=teams.has(id)?'【'+teams.get(id)+'隊】':''
+  const option=new Option(prefix+name+' · '+job,id)
+  option.style.color=color
+  return option
+}
+function updateRoster(){
+  const guid=$('player').value
+  $('player').replaceChildren(new Option('全部玩家',''),...roster.map(playerOption))
+  if(roster.some(([id])=>id===guid)) $('player').value=guid
+  buildPlayerMenu()
+  pickPlayers()
+}
+$('editJobs').onclick=()=>{
+  $('jobs').replaceChildren(...roster.map(([id,name])=>{
+    const row=el('label',name), select=el('select','')
+    row.style.color=playerClass(id)[1]
+    select.append(new Option('自動 · '+(classes[guesses.get(id)]?.[0]||'未知職業'),''),
+      ...classes.map(([job],i)=>new Option(job,String(i))))
+    select.value=String(overrides.get(id)??'')
+    select.onchange=()=>{
+      if(select.value==='') overrides.delete(id)
+      else overrides.set(id,Number(select.value))
+      row.style.color=playerClass(id)[1]
+      selected=selected.filter(hasClass)
+      updateRoster()
+      if(comparing){
+        const top=$('board').scrollTop
+        filter()
+        $('board').scrollTop=top
+        drawCards()
+      }else page(offset)
+    }
+    row.append(select)
+    return row
+  }))
+  $('jobDialog').showModal()
+}
+const actions=['成功施放','開始施法','打斷','被打斷','死亡']
+let selected=[], roster=[], positions=[], comparing=true
+function hasClass(id){
+  return overrides.has(id) || guesses.has(id)
+}
+const maxPlayers=6
+const playerMenu=$('playerMenu')
+function positionPlayerMenu(){
+  const box=$('add').getBoundingClientRect()
+  const below=window.innerHeight-box.bottom-12, above=box.top-12
+  const openUp=below<260 && above>below
+  playerMenu.style.left=box.left+'px'
+  playerMenu.style.width=box.width+'px'
+  playerMenu.style.maxHeight=Math.max(0,Math.min(460,openUp?above:below))+'px'
+  playerMenu.style.top=openUp?'auto':box.bottom+4+'px'
+  playerMenu.style.bottom=openUp?window.innerHeight-box.top+4+'px':'auto'
+}
+playerMenu.onbeforetoggle=e=>{
+  if(e.newState==='open') positionPlayerMenu()
+}
+function followPlayerButton(){
+  if(playerMenu.matches(':popover-open')) positionPlayerMenu()
+}
+window.addEventListener('resize',followPlayerButton)
+window.addEventListener('scroll',followPlayerButton)
+function buildPlayerMenu(){
+  playerMenu.replaceChildren(...roster.filter(([id])=>hasClass(id)).map(entry=>{
+    const option=playerOption(entry)
+    const row=el('label',''), box=el('input','')
+    box.type='checkbox'
+    box.value=entry[0]
+    box.onchange=()=>{
+      const index=selected.indexOf(box.value)
+      if(box.checked && index<0 && selected.length<maxPlayers) selected.push(box.value)
+      if(!box.checked && index>=0) selected.splice(index,1)
+      pickPlayers()
+      filter()
+    }
+    row.style.color=option.style.color
+    row.append(box,option.text)
+    return row
+  }))
+  playerMenu.scrollTop=0
+}
+function pickPlayers(){
+  const add=$('add')
+  add.disabled=!playerMenu.children.length
+  add.textContent=add.disabled?'請先校正職業':'選擇玩家（'+selected.length+'/'+maxPlayers+'）'
+  // 保留原有核取方塊，連續選取時不重設焦點與清單捲動位置。
+  for(const row of playerMenu.children){
+    const box=row.firstElementChild
+    box.checked=selected.includes(box.value)
+    box.disabled=!box.checked && selected.length>=maxPlayers
+  }
+  const names=new Map(roster)
+  $('picks').replaceChildren(...selected.map((id,i)=>{
+    const chip=el('div','','pick')
+    chip.style.color=playerClass(id)[1]
+    chip.draggable=selected.length>1
+    chip.tabIndex=0
+    chip.title='拖曳調整時間軸順序，也可按 Alt + 左右方向鍵'
+    const remove=el('button','×')
+    remove.title='移除 '+names.get(id)
+    remove.onclick=()=>{selected.splice(i,1);pickPlayers();filter()}
+    chip.append(el('span','⠿  '+names.get(id)),remove)
+    chip.ondragstart=e=>{
+      movingPlayer=id
+      e.dataTransfer.effectAllowed='move'
+      e.dataTransfer.setData('text/plain',String(i))
+      chip.classList.add('moving')
+    }
+    chip.ondragover=e=>{
+      if(!movingPlayer) return
+      e.preventDefault()
+      e.stopPropagation()
+      e.dataTransfer.dropEffect='move'
+      const from=selected.indexOf(movingPlayer)
+      chip.classList.toggle('before',from>i)
+      chip.classList.toggle('after',from<i)
+    }
+    chip.ondragleave=e=>{
+      if(!chip.contains(e.relatedTarget)) chip.classList.remove('before','after')
+    }
+    chip.ondragend=clearMove
+    chip.ondrop=e=>{
+      if(!movingPlayer) return
+      e.preventDefault()
+      e.stopPropagation()
+      const from=selected.indexOf(movingPlayer)
+      clearMove()
+      movePlayer(from,i)
+    }
+    chip.onkeydown=e=>{
+      if(!e.altKey || !['ArrowLeft','ArrowRight'].includes(e.key)) return
+      e.preventDefault()
+      const to=i+(e.key==='ArrowLeft'?-1:1)
+      movePlayer(i,to)
+      $('picks').children[to]?.focus()
+    }
+    return chip
+  }))
+}
+let movingPlayer=null
+function clearMove(){
+  movingPlayer=null
+  for(const chip of $('picks').children) chip.classList.remove('moving','before','after')
+}
+function movePlayer(from,to){
+  if(from<0 || from>=selected.length || to<0 || to>=selected.length || from===to) return
+  const [id]=selected.splice(from,1)
+  selected.splice(to,0,id)
+  pickPlayers()
+  drawBoard($('board').scrollTop)
+}
+
+$('view').onclick=()=>{
+  comparing=!comparing
+  $('view').textContent=comparing?'切換至表格':'切換至多人時間軸'
+  $('single').hidden=$('list').hidden=comparing
+  $('multi').hidden=$('compare').hidden=$('picks').hidden=!comparing
+  $('deathOnly').hidden=!comparing
+  if(!comparing && $('mode').value==='4') $('mode').value='2'
+  $('both').textContent=comparing?'全部事件（含打斷、死亡）':'開始與成功'
+  filter()
+}
+function elapsed(t){
+  const ms=t-current.start
+  return duration(ms)+'.'+String(ms%1000).padStart(3,'0')
+}
+function delta(ms){
+  return ms==null?'': ' · Δ '+(ms<1000?ms+'ms':(ms/1000).toFixed(2)+'s')
+}
+const statsDialog=$('stats')
+if(!('closedBy' in statsDialog)){
+  // 舊版瀏覽器點擊背景時，事件目標也是 dialog，需排除窗內留白。
+  statsDialog.onclick=e=>{
+    if(e.target!==statsDialog) return
+    const box=statsDialog.getBoundingClientRect()
+    if(e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom) statsDialog.close()
+  }
+}
+const hiddenSpellHashes=new Set([
+  '5bf183e669459209424ee3dedf6bdec5',
+  'f754b1e2e47a934c94048cdd5737f1d4'
+])
+const hiddenSpellCache=new Map()
+const md5Shifts=[7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21]
+const md5Constants=Array.from({length:64},(_,i)=>Math.floor(Math.abs(Math.sin(i+1))*2**32))
+function md5Utf8(text){
+  const bytes=new TextEncoder().encode(text)
+  const data=new DataView(new ArrayBuffer(Math.ceil((bytes.length+9)/64)*64))
+  new Uint8Array(data.buffer).set(bytes)
+  data.setUint8(bytes.length,0x80)
+  data.setUint32(data.byteLength-8,bytes.length*8,true)
+  data.setUint32(data.byteLength-4,Math.floor(bytes.length/2**29),true)
+  const state=[0x67452301,0xefcdab89,0x98badcfe,0x10325476]
+  for(let offset=0;offset<data.byteLength;offset+=64){
+    let [a,b,c,d]=state
+    for(let i=0;i<64;i++){
+      let f,g
+      if(i<16){f=(b&c)|(~b&d);g=i}
+      else if(i<32){f=(d&b)|(~d&c);g=(5*i+1)%16}
+      else if(i<48){f=b^c^d;g=(3*i+5)%16}
+      else{f=c^(b|~d);g=(7*i)%16}
+      const shift=md5Shifts[4*Math.floor(i/16)+i%4]
+      const word=(a+f+md5Constants[i]+data.getUint32(offset+4*g,true))|0
+      const next=(b+((word<<shift)|(word>>>(32-shift))))|0
+      a=d
+      d=c
+      c=b
+      b=next
+    }
+    state[0]=(state[0]+a)|0
+    state[1]=(state[1]+b)|0
+    state[2]=(state[2]+c)|0
+    state[3]=(state[3]+d)|0
+  }
+  const digest=new DataView(new ArrayBuffer(16))
+  state.forEach((word,i)=>digest.setUint32(i*4,word,true))
+  return Array.from(new Uint8Array(digest.buffer),byte=>byte.toString(16).padStart(2,'0')).join('')
+}
+function hiddenSkill(c){
+  if(!hiddenSpellCache.has(c.spell)){
+    hiddenSpellCache.set(c.spell,hiddenSpellHashes.has(md5Utf8(c.spell)))
+  }
+  return hiddenSpellCache.get(c.spell)
+}
+function showStats(guid,name){
+  const spells=new Map()
+  let total=0
+  for(const c of current.casts){
+    if(c.guid!==guid || c.kind!==0 || hiddenSkill(c)) continue
+    if(!spells.has(c.id)) spells.set(c.id,{id:c.id,name:c.spell,count:0})
+    spells.get(c.id).count++
+    total++
+  }
+  const ranked=Array.from(spells.values()).sort((a,b)=>b.count-a.count || a.name.localeCompare(b.name,'zh-TW') || Number(a.id)-Number(b.id))
+  $('statsName').textContent=name
+  $('statsName').style.color=playerClass(guid)[1]
+  $('statsTotal').textContent=current.name+' · '+ranked.length+' 種技能 · 成功施放 '+fmt(total)+' 次'
+  const list=$('statsList')
+  list.replaceChildren(...ranked.map(spell=>{
+    const row=el('div','','statRow')
+    row.style.setProperty('--share',spell.count/ranked[0].count*100+'%')
+    row.append(el('span',spell.name),el('small','#'+spell.id),el('strong',fmt(spell.count)+' 次'))
+    return row
+  }))
+  if(!total) list.append(el('p','本場沒有成功施放的技能。','muted'))
+  $('stats').showModal()
+  list.scrollTop=0
+}
+function drawBoard(scrollTop=0){
+  const n=selected.length, lanes=$('lanes'), board=$('board')
+  $('noEvents').hidden=!!filtered.length
+  $('noEvents').textContent=n?'沒有符合條件的事件。':'請從「比較玩家」選擇角色。若沒有可選玩家，請先校正職業。'
+  board.hidden=!filtered.length
+  lanes.style.minWidth=(n*242)+'px'
+  lanes.style.maxWidth=(n*560)+'px'
+  lanes.style.setProperty('--col',100/(n||1)+'%')
+  const names=new Map(roster), counts=selected.map(()=>0), last=selected.map(()=>null)
+  positions=[]
+  let y=10, previous=filtered[0]?.t
+  // 共用時間座標，同一毫秒的首筆事件對齊，連續施法保留卡片高度。
+  for(let i=0;i<filtered.length;){
+    const t=filtered[i].t
+    y+=Math.min(190,(t-previous)*0.049)
+    let end=i
+    while(end<filtered.length && filtered[end].t===t){
+      const prior=last[selected.indexOf(filtered[end].guid)]
+      if(prior) y=Math.max(y,prior.y+68)
+      end++
+    }
+    const batch=[]
+    while(i<end){
+      const c=filtered[i++], col=selected.indexOf(c.guid), prior=last[col]
+      const pos={c,col,y:prior?.c.t===t?prior.y+68:y,gap:prior?t-prior.c.t:null}
+      counts[col]++
+      last[col]=pos
+      batch.push(pos)
+    }
+    batch.sort((a,b)=>a.y-b.y)
+    for(const item of batch){positions.push(item);y=item.y}
+    previous=t
+  }
+  $('heads').replaceChildren(...selected.map((id,i)=>{
+    const head=el('div','')
+    head.style.color=playerClass(id)[1]
+    head.title=names.get(id)
+    const heading=el('button','','playerHeading')
+    heading.title='查看 '+head.title+' 本場技能施放次數'
+    heading.setAttribute('aria-label',heading.title)
+    heading.onclick=()=>showStats(id,head.title)
+    heading.append(el('b',head.title),el('span','ⓘ'))
+    const deaths=current.deaths.filter(c=>c.guid===id).length
+    head.append(heading,el('small',playerClass(id)[0]+' · '+fmt(counts[i])+' 筆事件 · 本場死亡 '+deaths+' 次'))
+    return head
+  }))
+  $('track').style.height=(y+85)+'px'
+  board.scrollTop=scrollTop
+  drawCards()
+}
+// 每次捲動只排入目前可見範圍附近的圖示，避免為整份紀錄發送請求。
+const iconCache=new Map(), activeIcons=new Map(), retryAfter=new Map()
+let iconSlots=new Map()
+function cachedIcon(id){
+  if(!iconCache.has(id)){
+    try{
+      const data=localStorage.getItem('wow-icon-v1-'+id)
+      if(data && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(data)) iconCache.set(id,data)
+    }catch{}
+  }
+  return iconCache.get(id)
+}
+function showIcon(slot,data){
+  const img=el('img','')
+  img.alt=''
+  img.onerror=()=>img.remove()
+  img.src=data
+  slot.append(img)
+}
+function registerIcon(slot,id){
+  if(!/^[1-9]\d{0,8}$/.test(id)) return
+  const data=cachedIcon(id)
+  if(data) return showIcon(slot,data)
+  if(!iconSlots.has(id)) iconSlots.set(id,[])
+  iconSlots.get(id).push(slot)
+}
+async function requestIcon(id){
+  const controller=new AbortController()
+  activeIcons.set(id,controller)
+  const timer=setTimeout(()=>controller.abort(),12000)
+  const options={signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'}
+  try{
+    const result=await fetch('https://nether.wowhead.com/tooltip/spell/'+id,options)
+    if(!result.ok) throw Error()
+    const {icon}=await result.json()
+    if(typeof icon!=='string' || !/^[a-z0-9_-]+$/i.test(icon)) throw Error()
+    const image=await fetch('https://wow.zamimg.com/images/wow/icons/medium/'+icon.toLowerCase()+'.jpg',options)
+    if(!image.ok) throw Error()
+    const bytes=new Uint8Array(await image.arrayBuffer())
+    if(bytes.length>32000 || bytes[0]!==255 || bytes[1]!==216) throw Error()
+    const data='data:image/jpeg;base64,'+btoa(String.fromCharCode(...bytes))
+    iconCache.set(id,data)
+    try{localStorage.setItem('wow-icon-v1-'+id,data)}catch{}
+    for(const slot of iconSlots.get(id)||[]) showIcon(slot,data)
+  }catch{
+    if(!controller.signal.aborted || $('online').checked) retryAfter.set(id,Date.now()+60000)
+  }finally{
+    clearTimeout(timer)
+    activeIcons.delete(id)
+    pumpIcons()
+  }
+}
+function pumpIcons(){
+  if(!$('online').checked || !comparing || $('layout').hidden) return
+  for(const id of iconSlots.keys()){
+    if(activeIcons.size>=3) break
+    if(!activeIcons.has(id) && !iconCache.has(id) && !(retryAfter.get(id)>Date.now())) requestIcon(id)
+  }
+}
+$('online').onchange=()=>{retryAfter.clear();if(!$('online').checked) for(const controller of activeIcons.values()) controller.abort()
+  pumpIcons()}
+function drawCards(){
+  iconSlots=new Map()
+  const board=$('board'), top=board.scrollTop, cards=[]
+  let lo=0,hi=positions.length
+  while(lo<hi){
+    const m=(lo+hi)>>1
+    if(positions[m].y<top-400) lo=m+1
+    else hi=m
+  }
+  for(let i=lo;i<positions.length && positions[i].y<top+board.clientHeight+400;i++){
+    const {c,col,y,gap}=positions[i]
+    const b=el('button','','cast'+(c.kind===1?' starting':c.kind>=2?' interrupt':''))
+    b.style.top=y+'px'
+    b.style.left='calc('+(col*100/selected.length)+'% + 6px)'
+    if(c.kind===4){
+      b.className='cast death'
+      const body=el('span','')
+      body.append(el('b','死亡'),el('small',elapsed(c.t)+delta(gap)))
+      b.append(el('i','☠'),body)
+      b.title=c.player+'　死亡 · '+elapsed(c.t)
+      b.onclick=()=>{
+        $('info').textContent=b.title+'\n'+clock(c.t)
+        $('detail').showModal()
+      }
+      cards.push(b)
+      continue
+    }
+    const icon=el('i',Array.from(c.spell)[0])
+    const hue=(Number(c.id)*137.5)%360
+    icon.style.background='linear-gradient(135deg,hsl('+hue+' 65% 49%),hsl('+(hue+48)+' 58% 21%))'
+    registerIcon(icon,c.id)
+    const body=el('span',''), name=el('b','')
+    if(c.target!=='—') name.append(targetName(c,true))
+    name.append(c.spell)
+    const time=el('small',actions[c.kind]+' · '+elapsed(c.t)+delta(gap))
+    if(c.targetDeath) time.prepend(el('strong','☠ 死亡','kill'))
+    body.append(name,time)
+    b.append(icon,body)
+    const prefix=c.player+'　'+elapsed(c.t)+delta(gap)+'\n'+actions[c.kind]+' · '+c.spell+' #'+c.id+'\n'+(c.kind===3?'打斷者':'目標')+'　'
+    const extra=c.other?'\n'+(c.kind===3?'打斷技能':'被打斷的技能')+'　'+c.other:c.targetDeath?'\n目標死亡　'+elapsed(c.targetDeath):''
+    b.title=prefix+c.target+extra
+    b.onclick=()=>{
+      $('info').replaceChildren(prefix,targetName(c),extra)
+      $('detail').showModal()
+    }
+    cards.push(b)
+  }
+  $('track').replaceChildren(...cards)
+  pumpIcons()
+}
+$('board').onscroll=drawCards
+window.addEventListener('resize',drawCards)
+function selectMap(index){
+  current=groups[index]
+  Array.from($('maps').children).forEach((b,i)=>b.classList.toggle('active',i===index))
+  $('title').textContent=current.name
+  $('period').textContent=clock(current.start)+' – '+clock(current.end).slice(6)+(current.id?'　·　ID '+current.id:'')
+  const players=new Map(current.casts.concat(current.deaths).map(c=>[c.guid,c.player]))
+  $('summary').textContent=players.size+' 位玩家　·　'+fmt(current.casts.filter(c=>!c.kind).length)+' 次成功施放'
+  teams=identifyTeams(current.casts)
+  if(teams.size) $('summary').textContent+='　·　A隊 我方／B隊 對方'
+  roster=Array.from(players).sort((a,b)=>(teams.get(a[0])||'Z').localeCompare(teams.get(b[0])||'Z') || a[1].localeCompare(b[1],'zh-TW'))
+  const totals=new Map()
+  for(const c of current.casts) totals.set(c.guid,(totals.get(c.guid)||0)+1)
+  selected=Array.from(players.keys()).filter(hasClass).sort((a,b)=>(totals.get(b)||0)-(totals.get(a)||0)).slice(0,3)
+  $('player').value=''
+  updateRoster()
+  $('search').value=''
+  filter()
+}
+function filter(){
+  const guid=$('player').value, mode=+$('mode').value, q=$('search').value.trim().toLowerCase()
+  let events=current.casts
+  if(comparing && mode===2) events=events.concat(current.interrupts,current.deaths).sort((a,b)=>a.t-b.t)
+  if(comparing && mode===4) events=current.deaths
+  filtered=events.filter(c=>(comparing?selected.includes(c.guid) && !hiddenSkill(c):!guid||c.guid===guid)&&(mode===2||c.kind===mode)&&(!q||c.spell.toLowerCase().includes(q)||c.id.includes(q)))
+  $('count').textContent=fmt(filtered.length)+' 筆'
+  const span=Math.max(1,current.end-current.start)
+  const n=Math.min(80,Math.ceil(span/1000))
+  const bins=Array.from({length:n},()=>({count:0}))
+  filtered.forEach((c,i)=>{
+    const bin=bins[Math.min(n-1,Math.floor((c.t-current.start)*n/span))]
+    if(!bin.count++) bin.first=i
+  })
+  const peak=Math.max(1,...bins.map(b=>b.count))
+  $('chart').replaceChildren(...bins.map((bin,i)=>{
+    const b=el('button',''),bar=el('i','')
+    b.title=duration(i*span/n)+' 起 · '+bin.count+' 筆'
+    b.disabled=!bin.count
+    bar.style.height=(bin.count?Math.max(3,100*bin.count/peak):0)+'%'
+    b.append(bar)
+    b.onclick=()=>{
+      if(comparing){
+        const pos=positions.find(p=>p.c===filtered[bin.first])
+        $('board').scrollTop=Math.max(0,pos.y-8)
+        $('board').scrollIntoView({block:'nearest'})
+        return
+      }
+      page(Math.floor(bin.first/size)*size)
+      const row=$('rows').children[bin.first%size]
+      $('scroll').scrollTop=row.offsetTop-$('rows').children[0].offsetTop
+      row.style.background='#24434c'
+    }
+    return b
+  }))
+  $('axis').replaceChildren(...[0,.25,.5,.75,1].map(x=>el('span',duration(span*x))))
+  if(comparing) drawBoard()
+  else {iconSlots.clear();page(0)}
+}
+function page(start){
+  offset=Math.max(0,start)
+  const list=filtered.slice(offset,offset+size)
+  $('rows').replaceChildren(...list.map(c=>{
+    const row=el('tr',''),time=el('time',duration(c.t-current.start)+'.'+String((c.t-current.start)%1000).padStart(3,'0'))
+    time.title=clock(c.t)
+    row.insertCell().append(time)
+    const playerCell=row.insertCell()
+    playerCell.textContent=c.player
+    playerCell.style.color=playerClass(c.guid)[1]
+    playerCell.title=playerClass(c.guid)[0]
+    row.append(el('td',c.kind?'開始施法':'成功施放',c.kind?'start':'muted'))
+    row.insertCell().append(c.spell,el('small','#'+c.id))
+    row.insertCell().append(targetName(c))
+    return row
+  }))
+  $('scroll').scrollTop=0
+  $('empty').hidden=!!list.length
+  $('range').textContent=list.length?fmt(offset+1)+' – '+fmt(offset+list.length)+' / '+fmt(filtered.length)+' 筆':'0 筆'
+  $('prev').disabled=!offset
+  $('next').disabled=offset+size>=filtered.length
+}
+$('prev').onclick=()=>page(offset-size)
+$('next').onclick=()=>page(offset+size)
+$('player').onchange=$('mode').onchange=$('search').oninput=filter
+$('choose').onclick=$('replace').onclick=()=>$('file').click()
+$('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''}
+document.ondragover=e=>{if(movingPlayer) return;e.preventDefault();document.body.classList.add('drag')}
+document.ondragleave=()=>document.body.classList.remove('drag')
+document.ondrop=e=>{e.preventDefault();document.ondragleave();if(!movingPlayer) loadFile(e.dataTransfer.files[0])}
+$('demo').onclick=()=>{
+  const lines=[]
+  for(const [i,map] of ['科特魔古神廟','雙子峰'].entries()){
+    const base='12/29/2026 21:'+pad(10+i*10)+':'
+    lines.push(base+'00.0000  MAP_CHANGE,'+[417,206][i]+',"'+map+'"')
+    for(let j=0;j<16;j++){
+      const k=(j+i)%3
+      lines.push(base+pad(3+j*3)+'.0000  SPELL_CAST_'+(k===1?'START':'SUCCESS')+',Player-1-'+(k?2:1)+',"'+(k?'玩家乙':'玩家甲')+'",0,0,Creature-1,"訓練假人",0,0,'+(k?'133,"火球術"':'100,"衝鋒"')+',1')
+      if(j%2===0) lines.push(base+pad(4+j*3)+'.3850  SPELL_CAST_SUCCESS,Player-1-3,"玩家丙",0,0,Creature-1,"訓練假人",0,0,75,"自動射擊",1')
+    }
+  }
+  loadFile(new File([lines.join('\r\n')],'示範資料.txt'))
+}
+</script>
+</html>
