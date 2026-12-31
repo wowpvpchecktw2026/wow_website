@@ -142,12 +142,14 @@ dialog button{margin-top:12px}
 </style>
 <main>
 <header>
-<div class="flex"><svg viewBox="0 0 40 40"><path d="M20 2 36 9v12Q34 31 20 38 6 31 4 21V9Z M9 20h6l3-8 4 15 3-7h6"/></svg><div><small class="accent">WORLD OF WARCRAFT</small><h1>戰鬥紀錄分析</h1></div></div>
+<div class="flex"><svg viewBox="0 0 40 40"><path d="M20 2 36 9v12Q34 31 20 38 6 31 4 21V9Z M9 20h6l3-8 4 15 3-7h6"/></svg><div><small class="accent">WORLD OF WARCRAFT</small><h1>戰場技能時間軸分析</h1></div></div>
 <div class="flex"><button type="button" id="showRules" aria-haspopup="dialog" aria-controls="rules"><span aria-hidden="true">ⓘ</span>顯示規則</button><label><input id="online" type="checkbox" checked> 從 Wowhead 載入技能圖示</label><button id="replace" hidden>選擇其他檔案</button></div>
 </header>
 <dialog id="rules" closedby="any" aria-labelledby="rulesTitle">
 <nav><h2 id="rulesTitle">顯示規則</h2><form method="dialog"><button>關閉</button></form></nav>
 <div id="ruleContent" tabindex="0">
+<h3>適用範圍</h3>
+<p>本頁面主要用於分析戰場紀錄，尚未針對單排競技場的 6 回合賽制特別調整顯示方式。</p>
 <h3>場次與起算時間</h3>
 <p>每段地圖紀錄從 00:00 開始計時，包含戰場開門前的準備時間。只列出有玩家施法且持續至少 30 秒的場次，並排除銀月城。</p>
 <h3>玩家、職業與隊伍</h3>
@@ -416,7 +418,7 @@ function loadFile(file){
       $('total').textContent=groups.length+' 段'
       $('maps').replaceChildren(...groups.map((m,i)=>{
         const b=el('button','')
-        b.append(el('span',pad(i+1)),m.name,el('small',clock(m.start).slice(6)+'　·　'+duration(m.end-m.start)+'　·　'+fmt(m.casts.length)+' 筆'))
+        b.append(el('span',pad(i+1)),m.name,el('small',clock(m.start).slice(6)+'　·　'+duration(m.end-m.start)))
         b.onclick=()=>selectMap(i)
         return b
       }))
