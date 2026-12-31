@@ -60,7 +60,6 @@ td:nth-child(4){color:var(--gold);font-weight:600}
 tr:hover{background:#19283b}
 td small{margin-left:6px;font-size:12px}
 .start{color:#bba9ff}
-footer{margin:18px auto;color:var(--muted);font-size:13px;text-align:center}
 [hidden]{display:none!important}
 @media(max-width:850px){#layout{grid-template-columns:1fr}#maps{display:flex;max-height:none}#maps button{min-width:206px}.filters{grid-template-columns:1fr}.pad{padding:14px}h1{font-size:18px}}
 
@@ -80,7 +79,7 @@ aside{padding:10px 16px;margin-bottom:14px}
 .pick.before{box-shadow:-3px 0 var(--mint)}
 .pick.after{box-shadow:3px 0 var(--mint)}
 #chart{height:50px}
-#board{overflow:auto;height:75vh;min-height:380px;background:#141a21;overflow-anchor:none}
+#board{overflow:auto;height:85vh;min-height:380px;background:#141a21;overflow-anchor:none}
 #lanes{margin:auto}
 #heads{display:flex;position:sticky;top:0;background:#19212c;z-index:2;border-bottom:1px solid #374351}
 #heads>div{flex:1;min-width:0;padding:10px 12px;border-top:3px solid currentColor}
@@ -131,18 +130,44 @@ dialog button{margin-top:12px}
 .statRow span{overflow-wrap:anywhere}
 .statRow small{font-size:11px}
 .statRow strong{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+#showRules{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;font-size:14px;color:var(--mint);cursor:pointer}
+#showRules span{font:17px "Segoe UI Symbol",sans-serif}
+#rules{width:min(560px,92vw);padding:0;white-space:normal;line-height:1.65}
+#rules nav{padding:14px 20px;border-bottom:1px solid var(--line)}
+#rules h2{font-size:18px}
+#rules button{margin:0;padding:4px 12px}
+#ruleContent{max-height:65vh;overflow:auto;overscroll-behavior:contain;padding:16px 20px 20px;font-size:14px;color:#d3deed}
+#ruleContent h3{font-size:15px;margin:0 0 4px;color:var(--mint)}
+#ruleContent p+h3{margin-top:15px}
 </style>
 <main>
 <header>
 <div class="flex"><svg viewBox="0 0 40 40"><path d="M20 2 36 9v12Q34 31 20 38 6 31 4 21V9Z M9 20h6l3-8 4 15 3-7h6"/></svg><div><small class="accent">WORLD OF WARCRAFT</small><h1>戰鬥紀錄分析</h1></div></div>
-<div class="flex"><label><input id="online" type="checkbox" checked> 從 Wowhead 載入技能圖示</label><button id="replace" hidden>選擇其他檔案</button></div>
+<div class="flex"><button type="button" id="showRules" aria-haspopup="dialog" aria-controls="rules"><span aria-hidden="true">ⓘ</span>顯示規則</button><label><input id="online" type="checkbox" checked> 從 Wowhead 載入技能圖示</label><button id="replace" hidden>選擇其他檔案</button></div>
 </header>
+<dialog id="rules" closedby="any" aria-labelledby="rulesTitle">
+<nav><h2 id="rulesTitle">顯示規則</h2><form method="dialog"><button>關閉</button></form></nav>
+<div id="ruleContent" tabindex="0">
+<h3>場次與起算時間</h3>
+<p>每段地圖紀錄從 00:00 開始計時，包含戰場開門前的準備時間。只列出有玩家施法且持續至少 30 秒的場次，並排除銀月城。</p>
+<h3>玩家、職業與隊伍</h3>
+<p>只列出玩家本人的施法，不含寵物與 NPC。系統依技能推測職業，可用「校正職業」修正。比較清單會隱藏未知職業，最多可選 6 人。拖曳已選標籤可調整欄位順序。</p>
+<p>系統依敵我旗標與施法目標推測隊伍。A 隊是記錄者所在的一方，B 隊是對方。無法判定時不標記。</p>
+<h3>時間軸與事件間隔</h3>
+<p>綠色代表成功施放，橘色代表開始施法，暗紅色代表打斷或被打斷，鮮紅色代表死亡。Δ 表示同一玩家與上一筆可見事件的時間差。長空檔會縮短，密集事件會展開，請以卡片時間為準。</p>
+<h3>技能施放次數</h3>
+<p>開始施法與成功施放可能屬於同一次施法。點擊玩家名稱或 ⓘ，可查看該場依技能 ID 統計的成功施放次數。統計不受搜尋或事件篩選影響。時間軸和統計都會略過已隱藏的技能，表格仍保留原始施法紀錄。</p>
+<h3>死亡與致命一擊</h3>
+<p>只計入明確標示為非假死的玩家死亡事件。卡片右下角的「☠ 死亡」表示目標死亡。系統會比對施法者、目標和技能 ID，確認施放後 3 秒內有單體致命傷害，且命中後 1 秒內有死亡紀錄才標記。</p>
+</div>
+</dialog>
 <input id="file" type="file" accept=".txt" hidden>
 <div id="status" role="status"></div><progress id="progress" max="100" hidden></progress>
 <section id="drop">
 <svg viewBox="0 0 48 48"><path d="M8 30v10h32V30M24 33V6m-10 10L24 6l10 10"/></svg>
 <h2>匯入戰鬥紀錄</h2>
 <p>將 WoWCombatLog 檔案拖曳至此，依地圖查看每位玩家的技能時間軸。<br>支援大型 UTF-8 文字檔，紀錄只在本機解析。<br>開啟圖示時，僅以技能 ID 和圖示名稱查詢 Wowhead，不傳送玩家名稱或紀錄檔。</p>
+<p>戰鬥紀錄檔通常存放在魔獸世界安裝目錄下的 <code class="accent">_retail_\Logs</code> 資料夾。</p>
 <div class="flex"><button class="primary" id="choose">選擇紀錄檔</button><button id="demo">查看範例</button></div>
 </section>
 <div id="layout" hidden>
@@ -184,7 +209,6 @@ dialog button{margin-top:12px}
 </div>
 </section>
 </div>
-<footer>時間從該段地圖紀錄開始計算。只列出玩家本人施法，不含寵物與 NPC。開始與成功可能是同一次施法的兩個事件。</footer>
 </main>
 <script>
 function parseWorker(){
@@ -646,13 +670,17 @@ function elapsed(t){
 function delta(ms){
   return ms==null?'': ' · Δ '+(ms<1000?ms+'ms':(ms/1000).toFixed(2)+'s')
 }
-const statsDialog=$('stats')
-if(!('closedBy' in statsDialog)){
+$('showRules').onclick=()=>{
+  $('rules').showModal()
+  $('ruleContent').scrollTop=0
+}
+for(const dialog of [$('stats'),$('rules')]){
+  if('closedBy' in dialog) continue
   // 舊版瀏覽器點擊背景時，事件目標也是 dialog，需排除窗內留白。
-  statsDialog.onclick=e=>{
-    if(e.target!==statsDialog) return
-    const box=statsDialog.getBoundingClientRect()
-    if(e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom) statsDialog.close()
+  dialog.onclick=e=>{
+    if(e.target!==dialog) return
+    const box=dialog.getBoundingClientRect()
+    if(e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom) dialog.close()
   }
 }
 const hiddenSpellHashes=new Set([
