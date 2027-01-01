@@ -160,6 +160,38 @@ dialog button{margin-top:12px}
 .cast.hp.critical{background:#ff465320;color:#ff767e}
 .cast.hp::before,.cast.hp::after{content:"";height:2px;background:currentColor;flex:1;border-radius:1px;opacity:.8}
 .cast.hp:hover,.cast.hp:focus-visible{outline:1px solid currentColor}
+#tabs{justify-content:flex-start;gap:4px;margin:14px 0;padding:4px;background:#101b29;border:1px solid var(--line);border-radius:11px;width:fit-content}
+#tabs button{border:0;padding:7px 24px;background:transparent;color:var(--muted)}
+#tabs [aria-pressed=true]{background:#214144;color:var(--mint);font-weight:700}
+.replayHead,#transport{padding:14px 18px}
+.replayHead input{width:auto;height:auto;display:inline;margin:0;accent-color:var(--mint)}
+.ally{color:#66c6ff}.enemy{color:#ffffff}
+#arena{display:grid;grid-template-columns:minmax(175px,17%) minmax(0,1fr) minmax(175px,17%);border-block:1px solid var(--line);height:clamp(430px,62vh,840px)}
+#field{position:relative;min-width:0;min-height:0;background:radial-gradient(ellipse at center,#152d3d,#091422)}
+#pitch{display:block;width:100%;height:100%;cursor:crosshair}
+#waiting{position:absolute;top:45%;width:100%;text-align:center;color:var(--muted);pointer-events:none}
+.squad{overflow:auto;padding:8px;background:#101a29;min-height:0}
+.squad button{display:flex;gap:7px;align-items:center;width:100%;padding:7px 5px;border:1px solid transparent;background:none;text-align:left;font-size:14px}
+.playerToggle{display:flex;align-items:center;gap:4px}
+.playerToggle input{flex:none;width:16px;height:16px;margin:0;accent-color:var(--mint);cursor:pointer}
+.playerToggle button{min-width:0;flex:1}
+.playerToggle input:not(:checked)+button{opacity:.55}
+.squad b{font:13px Consolas,monospace;flex:none}
+.squad span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.squad small{font-size:12px;flex:none}
+.squad small.unknown{color:#66c6ff}
+.deadKey,.squad button.isDead small{background:#8c1414;color:white;padding:1px 6px;border-radius:5px;font-size:12px}
+.squad button.isDead{background:#49171e}
+.squad button:hover,.squad button[aria-pressed=true]{border-color:#648a9f;background:#233849}
+#seek{flex:1;min-width:140px;height:20px;margin:0;padding:0;accent-color:var(--mint);cursor:pointer}
+#transport nav{margin-top:10px}
+#play{min-width:105px}
+@media(max-width:850px){
+ #arena{grid-template-columns:1fr 1fr;grid-template-rows:48vh 160px;height:auto}
+ #field{grid-area:1/1/2/3}
+ #seek{order:5;flex-basis:100%}
+ .squad{min-width:0;padding:3px}
+}
 </style>
 <main>
 <header>
@@ -171,6 +203,11 @@ dialog button{margin-top:12px}
 <div id="ruleContent" tabindex="0">
 <h3>適用範圍</h3>
 <p>本頁面主要用於分析戰場紀錄，尚未針對單排競技場的 6 回合賽制特別調整顯示方式。</p>
+<h3>戰場位置回放</h3>
+<p>座標圖北方朝上，不含地形。「自動放大」依目前可見玩家的位置調整視野，最多放大至 160%。選擇「全場」可固定顯示整場活動範圍。每場預設勾選雙方所有有位置紀錄的玩家，與時間軸分開設定。取消勾選可隱藏該玩家的圓點、名稱與軌跡。點擊名字可顯示並聚焦該玩家。玩家名稱與存活時的圓點底色代表職業，名稱連接線與移動軌跡以藍色表示 A 隊、白色表示 B 隊。圓點編號對應兩側名單，灰色問號代表隊伍未判定。名單顯示最近一次血量快照。</p>
+<p>位置僅在部分戰鬥事件發生時更新。相距 2 秒以內的短距離移動會平滑補間。超過 2 秒以「舊」標示並淡出，5 秒後隱藏圓點。尚無座標或座標已過期時顯示「未知」。沒有座標不代表玩家已離場或隱形。切換分頁會暫停回放，選擇其他場次會定位到第一筆座標。「跳至交戰」會移至第一次以對方玩家為目標的成功施法。</p>
+<p>「👻 隱形」表示紀錄出現潛行、隱形、影遁、偽裝或消失等效果。效果解除、被打破或玩家死亡時停止標示。缺少解除紀錄時，推估至下次對敵方玩家成功施法，最長 30 秒。隱形期間仍依實際座標更新圓點。</p>
+<p>深紅色 × 標出死亡前最後已知位置，不代表靈魂移動位置。死亡判定排除假死。優先以靈魂治療判定復活。缺少該事件時，以血量回到 50% 以上的快照推估，最長標記 35 秒。逾時僅停止標記，不代表已確認復活。</p>
 <h3>場次與起算時間</h3>
 <p>每段地圖紀錄從 00:00 開始計時，包含戰場開門前的準備時間。只列出有玩家施法且持續至少 30 秒的場次，並排除銀月城。</p>
 <h3>玩家、職業與隊伍</h3>
@@ -204,7 +241,34 @@ dialog button{margin-top:12px}
 </section>
 <div id="layout" hidden>
 <aside><nav><b>地圖場次</b><small id="total"></small></nav><div id="maps"></div></aside>
-<section>
+<nav id="tabs" aria-label="檢視模式">
+<button id="timeTab" aria-pressed="true" aria-controls="timePane">時間軸</button>
+<button id="mapTab" aria-pressed="false" aria-controls="replay">戰場位置</button>
+</nav>
+<section id="replay" hidden>
+<nav class="replayHead"><div><small id="replayPeriod"></small><h2 id="replayName"></h2></div>
+<div class="flex"><span class="ally">A 隊</span><span class="enemy">B 隊</span><span class="deadKey">× 死亡中</span><small id="visibleCount"></small>
+<button id="showAll">全部勾選</button>
+<button id="hideAll">全部取消</button>
+<label><input type="checkbox" id="mapNames" checked> 名稱</label>
+<label><input type="checkbox" id="trails" checked> 移動軌跡</label>
+<label>視野 <select id="zoom"><option value="1.6" selected>自動放大</option><option value="1">全場</option></select></label></div></nav>
+<p id="noCoords" class="pad" hidden>這個場次沒有可用的位置資料。請選擇含進階戰鬥紀錄的檔案。</p>
+<div id="replayBody">
+<div id="arena">
+<div id="allies" class="squad"></div>
+<div id="field"><canvas id="pitch" aria-label="玩家位置俯視圖"></canvas><div id="waiting" hidden>此刻沒有可用的位置紀錄</div></div>
+<div id="enemies" class="squad"></div>
+</div>
+<div id="transport">
+<div class="flex"><button id="play" class="primary">▶ 播放</button><button id="rewind">−5 秒</button><button id="advance">+5 秒</button><button id="engage">跳至交戰</button>
+<time id="replayTime"></time><input id="seek" aria-label="回放時間" type="range" min="0" step="1" value="0">
+<select id="speed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option><option value="16">16×</option></select></div>
+<nav><small id="focusInfo">點選名單或圓點可標示玩家，再點一次取消。</small><small>座標示意圖 · 超過 2 秒未更新會淡化，5 秒後隱藏。</small></nav>
+</div>
+</div>
+</section>
+<section id="timePane">
 <div class="pad">
 <nav><div><small id="period"></small><h2 id="title"></h2></div><div class="flex"><span id="summary"></span><button id="editJobs">校正職業</button><button id="view">切換至表格</button></div></nav>
 <div class="filters">
@@ -385,6 +449,44 @@ function parseWorker(){
     return intervals.sort((a,b)=>a.t-b.t)
   }
   // 進階紀錄的血量屬於快照 GUID，不一定是傷害目標。逐筆比對，只留下跨過門檻的事件。
+  // 每個位置快照由自己的 GUID 指定角色。以相對毫秒、水平座標、垂直座標、血量比例儲存。
+  // 只辨識作用於玩家的隱形效果，群體隱形以受益者為準。
+  const stealthIds=new Set(['1784','115191','5215','11327','58984','199483','32612','110960','414664'])
+  const stealthPattern=new RegExp(',('+Array.from(stealthIds).join('|')+'),')
+  function recordPosition(session,f,t){
+    const offset=f[0].startsWith('SWING_')?9:f[0]==='ENVIRONMENTAL_DAMAGE'?10:12
+    const guid=f[offset], id=f[offset+16]
+    if(!guid?.startsWith('Player-') || !id || !Number.isFinite(t)) return
+    const list=session.maps.length?session.maps:session.zones
+    const map=list[list.length-1]
+    if(!map || (session.maps.length && map.id!==id)) return
+    const name=guid===f[1]?f[2]:guid===f[5]?f[6]:null
+    const x=-Number(f[offset+15]), y=-Number(f[offset+14])
+    const hp=Number(f[offset+2]), max=Number(f[offset+3])
+    if(!name || !(max>0) || !(hp>=0) || !Number.isFinite(x+y) || (!x && !y)) return
+    if(!map.samples) map.samples=new Map()
+    if(!map.samples.has(guid)) map.samples.set(guid,{guid,name:name.replace(/-KR$/,''),points:[]})
+    const points=map.samples.get(guid).points
+    const ms=t-(map.sampleStart??=map.start)
+    if(points.length){
+      const prev=points[points.length-4]
+      if(ms<prev) return
+      if(ms===prev) points.length-=4
+    }
+    points.push(ms,x,y,Math.min(1,hp/max))
+  }
+  function packTracks(map){
+    map.tracks=[]
+    if(!map.samples) return
+    for(const track of map.samples.values()){
+      const delta=map.sampleStart-map.start
+      if(delta) for(let i=0;i<track.points.length;i+=4) track.points[i]+=delta
+      track.points=new Float32Array(track.points)
+      map.tracks.push(track)
+    }
+    delete map.sampleStart
+    delete map.samples
+  }
   function recordHealth(session,f,t){
     const offset=f[0].startsWith('SWING_')?9:f[0]==='ENVIRONMENTAL_DAMAGE'?10:12
     const guid=f[offset], hp=Number(f[offset+2]), max=Number(f[offset+3])
@@ -446,19 +548,42 @@ function parseWorker(){
             session = null
           }
           if(!session){
-            session = {start:t,casts:[],interrupts:[],deaths:[],controls:[],health:new Map(),warnings:[],lethalHits:[],maps:[],zones:[]}
+            session = {start:t,casts:[],interrupts:[],deaths:[],revivals:[],stealth:[],controls:[],health:new Map(),warnings:[],lethalHits:[],maps:[],zones:[]}
             sessions.push(session)
           }
         }
         last = s
+        if(s.includes('  SPELL_AURA_') && s.includes(',BUFF') &&
+           stealthPattern.test(s)){
+          const f=fields(s.slice(s.indexOf('  ')+2).trimStart())
+          if(stealthIds.has(f[9]) && f[5]?.startsWith('Player-')){
+            const t=timestamp(s)
+            const active=f[0]==='SPELL_AURA_APPLIED' || f[0]==='SPELL_AURA_REFRESH'
+            if(Number.isFinite(t) && (active || f[0]==='SPELL_AURA_REMOVED' || f[0].startsWith('SPELL_AURA_BROKEN')))
+              session.stealth.push({guid:f[5],id:f[9],t,active})
+            return
+          }
+        }
+        if(s.includes('  SPELL_AURA_APPLIED,') && s.includes(',44535,')){
+          const f=fields(s.slice(s.indexOf('  ')+2).trimStart())
+          if(f[9]==='44535' && f[5]?.startsWith('Player-')){
+            session.revivals.push({guid:f[5],t:timestamp(s)})
+            return
+          }
+        }
         if((s.includes('  SPELL_AURA_') || s.includes('  SPELL_DISPEL,')) && s.includes(',DEBUFF')){
           readControl(s,session)
           return
         }
+        if(/  (?:SPELL_(?:PERIODIC_)?ENERGIZE|SPELL_DAMAGE_SUPPORT|DAMAGE_SPLIT),/.test(s)){
+          recordPosition(session,fields(s.slice(s.indexOf('  ')+2).trimStart(),29),timestamp(s))
+          return
+        }
         if(/  (?:SPELL_(?:PERIODIC_)?(?:DAMAGE|HEAL)|RANGE_DAMAGE|SWING_DAMAGE(?:_LANDED)?|ENVIRONMENTAL_DAMAGE),/.test(s)){
           const direct=s.endsWith(',ST') && (s.includes('  SPELL_DAMAGE,Player-') || s.includes('  RANGE_DAMAGE,Player-'))
-          const f=fields(s.slice(s.indexOf('  ')+2).trimStart(),direct?42:16)
+          const f=fields(s.slice(s.indexOf('  ')+2).trimStart(),direct?42:29)
           const t=timestamp(s)
+          recordPosition(session,f,t)
           recordHealth(session,f,t)
           if(!direct) return
           // 進階紀錄的第 34 欄為過量傷害，-1 表示非致命。只保留單體致命命中。
@@ -473,8 +598,11 @@ function parseWorker(){
         const t = timestamp(s)
         if(!Number.isFinite(t)) return
         const success=s.includes('  SPELL_CAST_SUCCESS,Player-')
-        const f = fields(s.slice(s.indexOf('  ')+2).trimStart(),success?16:0)
-        if(success) recordHealth(session,f,t)
+        const f = fields(s.slice(s.indexOf('  ')+2).trimStart(),success?29:0)
+        if(success){
+          recordPosition(session,f,t)
+          recordHealth(session,f,t)
+        }
         if(f[1]?.startsWith('Player-')) f[2]=f[2]?.replace(/-KR$/,'')
         if(f[5]?.startsWith('Player-')) f[6]=f[6]?.replace(/-KR$/,'')
         if(f[0] === 'MAP_CHANGE' || f[0] === 'ZONE_CHANGE'){
@@ -541,11 +669,14 @@ function parseWorker(){
             m.warnings=s.warnings.filter(c=>c.t>=m.start && c.t<stop)
             m.controls=buildControls(m,s.controls,stop)
             markKillingBlows(m,s.lethalHits)
+            m.revivals=s.revivals.filter(c=>c.t>=m.start && c.t<stop).sort((a,b)=>a.t-b.t)
+            m.stealth=s.stealth.filter(c=>c.t>=m.start && c.t<stop).sort((a,b)=>a.t-b.t)
+            packTracks(m)
             groups.push(m)
           }
         }
       }
-      self.postMessage({groups})
+      self.postMessage({groups},groups.flatMap(m=>m.tracks.map(p=>p.points.buffer)))
     }catch(e){self.postMessage({error:e.message})}
   }
 }
@@ -564,6 +695,9 @@ let worker, groups=[], current, filtered=[], offset=0
 const size=100
 function loadFile(file){
   if(!file) return
+  stopReplay()
+  replayTracks=[]
+  markers=[]
   hiddenSpellCache.clear()
   if(playerMenu.matches(':popover-open')) playerMenu.hidePopover()
   worker?.terminate()
@@ -711,6 +845,11 @@ $('editJobs').onclick=()=>{
       if(select.value==='') overrides.delete(id)
       else overrides.set(id,Number(select.value))
       row.style.color=playerClass(id)[1]
+      const track=replayTracks.find(p=>p.guid===id)
+      if(track){
+        track.label.style.color=playerClass(id)[1]
+        track.row.title=name+' · '+playerClass(id)[0]
+      }
       selected=selected.filter(hasClass)
       updateRoster()
       if(comparing){
@@ -1214,6 +1353,318 @@ function drawCards(){
 }
 $('board').onscroll=drawCards
 window.addEventListener('resize',drawCards)
+// 戰場回放只讀取目前場次的位置快照，與時間軸選取的角色互相獨立。
+let replayOpen=false, frame=0, lastFrame=0, cursor=0, focusId='', markers=[], replayTracks=[], extent
+function stopReplay(){
+  if(frame) cancelAnimationFrame(frame)
+  frame=0
+  $('play').textContent='▶ 播放'
+}
+function setMode(mapMode){
+  stopReplay()
+  replayOpen=mapMode
+  $('timePane').hidden=mapMode
+  $('replay').hidden=!mapMode
+  $('timeTab').setAttribute('aria-pressed',String(!mapMode))
+  $('mapTab').setAttribute('aria-pressed',String(mapMode))
+  if(mapMode) drawReplay()
+  else if(comparing) drawCards()
+}
+$('timeTab').onclick=()=>setMode(false)
+$('mapTab').onclick=()=>setMode(true)
+function focusPlayer(id){
+  focusId=focusId===id?'':id
+  for(const p of replayTracks) p.row.setAttribute('aria-pressed',String(p.guid===focusId))
+  drawReplay()
+}
+// 預先建立各玩家的死亡區間，倒轉、跳轉及倍速播放都使用同一組時間。
+function deathWindows(guid,points){
+  const deaths=current.deaths.filter(d=>d.guid===guid)
+  const revivals=current.revivals.filter(r=>r.guid===guid)
+  return deaths.map((d,index)=>{
+    const start=d.t-current.start
+    const next=deaths[index+1]?.t??Infinity
+    const revive=revivals.find(r=>r.t>d.t && r.t<next && r.t-d.t<=60000)
+    let end=Math.min(next-current.start,revive?revive.t-current.start:start+35000)
+    let i=0
+    while(i<points.length && points[i]<=start) i+=4
+    // 死亡後可能出現只有 1 點血的快照，不能直接當成復活。
+    if(!revive){
+      for(let j=i;j<points.length && points[j]<end;j+=4){
+        if(points[j+3]>=0.5){end=points[j];break}
+      }
+    }
+    const position=i && start-points[i-4]<5000?
+      {x:points[i-3],y:points[i-2],alpha:1,hp:0,dead:true}:null
+    return {start,end,position,estimated:!revive}
+  })
+}
+function stealthWindows(guid){
+  const events=current.stealth.filter(e=>e.guid===guid)
+  const windows=[]
+  for(const [index,e] of events.entries()){
+    if(!e.active) continue
+    const next=events.find((a,i)=>i>index && a.id===e.id)
+    const death=current.deaths.find(d=>d.guid===guid && d.t>=e.t)
+    let end=Math.min(next?.t??Infinity,death?.t??Infinity)
+    if(!next || next.active){
+      const team=teams.get(guid)
+      const cast=current.casts.find(c=>c.t>e.t && c.guid===guid && !c.kind &&
+        team && teams.has(c.targetGuid) && teams.get(c.targetGuid)!==team)
+      end=Math.min(end,e.t+30000,cast?.t??Infinity)
+    }
+    windows.push({start:e.t-current.start,end:end-current.start})
+  }
+  return windows
+}
+function prepareReplay(){
+  stopReplay()
+  cursor=0
+  focusId=''
+  markers=[]
+  $('replayName').textContent=current.name
+  $('replayPeriod').textContent=$('period').textContent
+  $('seek').max=current.end-current.start
+  $('seek').value=0
+  $('allies').replaceChildren()
+  $('enemies').replaceChildren()
+  $('visibleCount').textContent=''
+  $('replayBody').hidden=!current.tracks.length
+  $('noCoords').hidden=!!current.tracks.length
+  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity
+  const counters={A:0,B:0,'?':0}
+  replayTracks=current.tracks.map(track=>{
+    const {guid,name,points}=track
+    for(let i=0;i<points.length;i+=4){
+      left=Math.min(left,points[i+1])
+      right=Math.max(right,points[i+1])
+      top=Math.min(top,points[i+2])
+      bottom=Math.max(bottom,points[i+2])
+    }
+    const team=teams.get(guid)||'?'
+    const number=++counters[team]
+    const color=team==='A'?'#66c6ff':team==='B'?'#ffffff':'#bdc6ce'
+    const row=el('button',''), status=el('small','未知','unknown')
+    const label=el('span',name.split('-')[0]), code=el('b',team+pad(number))
+    code.style.color=color
+    label.style.color=playerClass(guid)[1]
+    row.append(code,label,status)
+    row.title=name+' · '+playerClass(guid)[0]
+    const toggle=el('div','','playerToggle'), box=el('input','')
+    box.type='checkbox'
+    box.checked=true
+    box.title='顯示 '+name
+    box.setAttribute('aria-label',box.title)
+    box.onchange=()=>{
+      if(!box.checked && focusId===guid) focusPlayer('')
+      else drawReplay()
+    }
+    row.onclick=()=>{box.checked=true;focusPlayer(guid)}
+    toggle.append(box,row)
+    $(team==='B'?'enemies':'allies').append(toggle)
+    return {guid,name,points,number,team,color,row,status,label,box,stealth:stealthWindows(guid),deaths:deathWindows(guid,points)}
+  })
+  extent={x:(left+right)/2,y:(top+bottom)/2,w:Math.max(30,right-left),h:Math.max(30,bottom-top)}
+  if(replayTracks.length) cursor=Math.max(0,Math.min(...replayTracks.map(p=>p.points[0])))
+  const opening=current.casts.find(c=>c.kind===0 && teams.has(c.guid) && teams.has(c.targetGuid) && teams.get(c.guid)!==teams.get(c.targetGuid))
+  $('engage').disabled=!opening
+  $('engage').onclick=()=>{if(opening) seekReplay(opening.t-current.start)}
+  if(replayOpen) drawReplay()
+}
+function locate(points,ms){
+  let lo=0,hi=points.length/4
+  while(lo<hi){
+    const mid=(lo+hi)>>1
+    if(points[mid*4]<=ms) lo=mid+1
+    else hi=mid
+  }
+  if(!lo) return null
+  const i=(lo-1)*4, age=ms-points[i]
+  if(age>=5000) return null
+  let x=points[i+1],y=points[i+2]
+  const hp=points[i+3], dt=points[i+4]-points[i]
+  // 只在相鄰的短距離快照間平滑移動，避免跨越傳送、長空檔或復活。
+  if(dt>0 && dt<=2000 && hp>0 && points[i+7]>0){
+    const dx=points[i+5]-x, dy=points[i+6]-y
+    if(Math.hypot(dx,dy)<=Math.min(35,4+dt*0.026)){
+      x+=dx*age/dt
+      y+=dy*age/dt
+    }
+  }
+  return {x,y,hp,age,alpha:age<=2000?1:(5000-age)/3000}
+}
+function drawReplay(){
+  if(!replayOpen || !current || !replayTracks.length) return
+  const canvas=$('pitch'), w=canvas.clientWidth,h=canvas.clientHeight
+  if(!w || !h) return
+  const dpr=Math.min(window.devicePixelRatio||1,2)
+  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+    canvas.width=Math.round(w*dpr)
+    canvas.height=Math.round(h*dpr)
+  }
+  const ctx=canvas.getContext('2d')
+  ctx.setTransform(dpr,0,0,dpr,0,0)
+  ctx.clearRect(0,0,w,h)
+  // 固定地圖中心，以目前最外側的玩家限制放大倍率，避免裁掉邊緣玩家。
+  const availableW=Math.max(1,w-40), availableH=Math.max(1,h-56)
+  const fullScale=Math.min(availableW/extent.w,availableH/extent.h)
+  const snapshots=replayTracks.map(p=>{
+    if(!p.box.checked) return null
+    p.death=p.deaths.find(d=>cursor>=d.start && cursor<d.end)
+    return p.death?p.death.position:locate(p.points,Math.floor(cursor))
+  })
+  let target=Number($('zoom').value)||1.6
+  if(target>1){
+    for(const pos of snapshots){
+      if(!pos) continue
+      target=Math.min(target,availableW/(2*Math.abs(pos.x-extent.x)*fullScale),
+        availableH/(2*Math.abs(pos.y-extent.y)*fullScale))
+    }
+  }
+  // 需要擴大視野時立即縮回，播放中逐步放大，減少位置快照中斷造成的跳動。
+  const now=performance.now()
+  const elapsedMs=Math.max(0,now-(extent.lastDraw??now))
+  extent.lastDraw=now
+  extent.zoom=frame && extent.zoom?Math.min(target,extent.zoom+elapsedMs/1800):target
+  const scale=fullScale*extent.zoom
+  const px=x=>w/2+(x-extent.x)*scale, py=y=>h/2+(y-extent.y)*scale
+  const step=scale*([10,25,50,100,200,500].find(n=>n*scale>=45)||1000)
+  ctx.strokeStyle='#87bfd51a'
+  ctx.beginPath()
+  for(let x=w/2%step;x<w;x+=step){ctx.moveTo(x,0);ctx.lineTo(x,h)}
+  for(let y=h/2%step;y<h;y+=step){ctx.moveTo(0,y);ctx.lineTo(w,y)}
+  ctx.stroke()
+  ctx.textAlign='center'
+  ctx.textBaseline='middle'
+  ctx.font='13px "Segoe UI"'
+  ctx.fillStyle='#8aa6bc'
+  ctx.fillText('↑ 北',w/2,14)
+  const ms=Math.floor(cursor)
+  $('seek').value=ms
+  $('replayTime').textContent=duration(ms)+'.'+Math.floor(ms%1000/100)+' / '+duration(current.end-current.start)
+  markers=[]
+  let info='點選名單或圓點可標示玩家，再點一次取消。'
+  for(const [index,p] of replayTracks.entries()){
+    const pos=snapshots[index]
+    p.row.classList.toggle('isDead',p.box.checked && !!p.death)
+    const stealth=p.stealth.some(s=>cursor>=s.start && cursor<s.end)
+    const status=!p.box.checked?'隱藏':p.death?'死亡中':stealth?'👻 隱形':
+      !pos?'未知':pos.age>2000?'舊':pos.hp===0?'0%':Math.ceil(pos.hp*100)+'%'
+    if(p.status.textContent!==status){
+      p.status.textContent=status
+      p.status.className=status==='未知'?'unknown':''
+    }
+    if(p.guid===focusId) info=p.name+' · '+(pos?'上次更新於 '+(pos.age/1000).toFixed(1)+' 秒前 · '+status:status+' · 目前沒有位置紀錄')
+    if(p.guid===focusId && p.death) info=p.name+' · 死亡於 '+elapsed(current.start+p.death.start)+(p.death.estimated?' · 復活時間未確認':'')
+    if(!pos) continue
+    const x=px(pos.x),y=py(pos.y)
+    markers.push({p,x,y,pos})
+    if(!$('trails').checked || !pos.hp || (focusId && p.guid!==focusId)) continue
+    ctx.beginPath()
+    ctx.moveTo(x,y)
+    let previous=pos
+    for(let delay=150;delay<=2400;delay+=150){
+      const old=locate(p.points,ms-delay)
+      if(!old || !old.hp || old.age>2000 || Math.hypot(previous.x-old.x,previous.y-old.y)>9) break
+      ctx.lineTo(px(old.x),py(old.y))
+      previous=old
+    }
+    ctx.strokeStyle=p.color
+    ctx.lineWidth=2
+    ctx.globalAlpha=pos.alpha*0.48
+    ctx.stroke()
+    ctx.globalAlpha=1
+  }
+  $('focusInfo').textContent=info
+  const count=replayTracks.filter(p=>p.box.checked).length
+  $('visibleCount').textContent='已勾選 '+count+' / '+replayTracks.length+' 人 · 顯示 '+markers.length+' 人'
+  if(!markers.length) $('waiting').textContent=count?'此刻沒有可用的位置紀錄':'請勾選要顯示的玩家'
+  $('waiting').hidden=!!markers.length
+  markers.sort((a,b)=>Number(a.p.guid===focusId)-Number(b.p.guid===focusId))
+  const occupied=markers.map(({x,y})=>[x-10,y-10,x+10,y+10])
+  for(const {p,x,y,pos} of markers){
+    const focused=p.guid===focusId
+    ctx.globalAlpha=pos.alpha*(focusId&&!focused?0.45:1)
+    ctx.beginPath()
+    ctx.arc(x,y,focused?12:9,0,Math.PI*2)
+    const fill=playerClass(p.guid)[1]
+    ctx.fillStyle=pos.dead?'#8c1414':pos.hp?fill:'#515865'
+    ctx.fill()
+    if(focused){
+      ctx.lineWidth=2
+      ctx.beginPath()
+      ctx.arc(x,y,15,0,Math.PI*2)
+      ctx.strokeStyle='white'
+      ctx.stroke()
+    }
+    const rgb=parseInt(fill.slice(1),16)
+    const brightness=(rgb>>16)*0.299+((rgb>>8)&255)*0.587+(rgb&255)*0.114
+    ctx.fillStyle=pos.hp && brightness>=128?'#081321':'white'
+    ctx.font=pos.dead?'bold 16px "Segoe UI"':'bold 11px "Segoe UI"'
+    ctx.fillText(pos.hp?String(p.number):'×',x,y)
+  }
+  if($('mapNames').checked || focusId){
+    ctx.font='12px "Microsoft JhengHei",sans-serif'
+    for(const {p,x,y,pos} of markers.slice().reverse()){
+      if(focusId && p.guid!==focusId) continue
+      const name=p.name.split('-')[0], width=ctx.measureText(name).width+10
+      const cx=Math.min(w-width/2,Math.max(width/2,x))
+      for(const offset of [-22,22,-43,43]){
+        const cy=y+offset, l=cx-width/2, r=cx+width/2
+        if(cy<10 || cy>h-10 || occupied.some(([a,b,c,d])=>l<c && r>a && cy-10<d && cy+10>b)) continue
+        occupied.push([l,cy-10,r,cy+10])
+        ctx.globalAlpha=pos.alpha
+        ctx.strokeStyle=p.color
+        ctx.lineWidth=1
+        ctx.beginPath();ctx.moveTo(x,y+Math.sign(offset)*10);ctx.lineTo(cx,cy);ctx.stroke()
+        ctx.fillStyle='#07111dee'
+        ctx.fillRect(l,cy-9,width,18)
+        ctx.fillStyle=playerClass(p.guid)[1]
+        ctx.fillText(name,cx,cy)
+        break
+      }
+    }
+  }
+  ctx.globalAlpha=1
+  ctx.lineWidth=1
+}
+$('pitch').onclick=e=>{
+  const hit=markers.slice().reverse().find(m=>Math.hypot(e.offsetX-m.x,e.offsetY-m.y)<=14)
+  focusPlayer(hit?.p.guid||'')
+}
+function seekReplay(ms){
+  const end=current.end-current.start
+  cursor=Math.max(0,Math.min(end,ms))
+  if(cursor>=end) stopReplay()
+  drawReplay()
+}
+function advanceFrame(now){
+  if(!frame) return
+  seekReplay(cursor+Math.max(0,now-lastFrame)*Number($('speed').value))
+  lastFrame=now
+  if(frame) frame=requestAnimationFrame(advanceFrame)
+}
+$('play').onclick=()=>{
+  if(frame) return stopReplay()
+  if(cursor>=current.end-current.start) cursor=0
+  $('play').textContent='Ⅱ 暫停'
+  lastFrame=performance.now()
+  frame=requestAnimationFrame(advanceFrame)
+}
+$('seek').oninput=()=>seekReplay(Number($('seek').value))
+$('rewind').onclick=()=>seekReplay(cursor-5000)
+$('advance').onclick=()=>seekReplay(cursor+5000)
+$('showAll').onclick=()=>{
+  for(const p of replayTracks) p.box.checked=true
+  drawReplay()
+}
+$('hideAll').onclick=()=>{
+  for(const p of replayTracks) p.box.checked=false
+  focusPlayer('')
+}
+$('zoom').onchange=$('mapNames').onchange=$('trails').onchange=drawReplay
+window.addEventListener('resize',drawReplay)
+document.addEventListener('visibilitychange',()=>{if(document.hidden) stopReplay()})
 function selectMap(index){
   current=groups[index]
   Array.from($('maps').children).forEach((b,i)=>b.classList.toggle('active',i===index))
@@ -1229,6 +1680,7 @@ function selectMap(index){
   selected=Array.from(players.keys()).filter(hasClass).sort((a,b)=>(totals.get(b)||0)-(totals.get(a)||0)).slice(0,3)
   $('player').value=''
   updateRoster()
+  prepareReplay()
   $('search').value=''
   filter()
 }
@@ -1307,6 +1759,15 @@ $('demo').onclick=()=>{
   for(const [i,map] of ['科特魔古神廟','雙子峰'].entries()){
     const base='12/29/2026 21:'+pad(10+i*10)+':'
     lines.push(base+'00.0000  MAP_CHANGE,'+[417,206][i]+',"'+map+'"')
+    // 範例補上三名玩家的模擬座標。
+    for(let tick=0;tick<=48;tick++){
+      for(let n=1;n<=3;n++){
+        const angle=tick/9+n*2
+        const pos=[120+Math.cos(angle)*48,100+Math.sin(angle)*60,[417,206][i]]
+        const guid='Player-1-'+n, name=['玩家甲','玩家乙','玩家丙'][n-1]
+        lines.push(base+pad(tick)+'.0000  '+['SPELL_ENERGIZE',guid,name,0,0,guid,name,0,0,1,'示範',1,guid,0,100,100,...Array(10).fill(0),...pos].join(','))
+      }
+    }
     const aura='Player-1-1,"玩家甲",0,0,Player-1-3,"玩家丙",0,0,853,"制裁之錘",0x2,DEBUFF'
     lines.push(base+'06.1000  SPELL_AURA_APPLIED,'+aura,base+'11.1000  SPELL_AURA_REMOVED,'+aura)
     for(let j=0;j<16;j++){
