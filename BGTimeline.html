@@ -63,7 +63,7 @@ td small{margin-left:6px;font-size:12px}
 [hidden]{display:none!important}
 @media(max-width:850px){#layout{grid-template-columns:1fr}#maps{display:flex;max-height:none}#maps button{min-width:206px}.filters{grid-template-columns:1fr}.pad{padding:14px}h1{font-size:18px}}
 
-main{width:min(1600px,96%)}
+main{width:min(1800px,96%)}
 #layout{display:block}
 aside{padding:10px 16px;margin-bottom:14px}
 #maps{display:flex;margin-top:6px;max-height:none}
@@ -143,7 +143,7 @@ dialog button{margin-top:12px}
 #ruleContent p+h3{margin-top:15px}
 #ccTools{display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px;padding:9px 16px;background:#0d1722;border-top:1px solid var(--line)}
 #ccTools label{display:flex;align-items:center;gap:7px;color:#eef4ff;cursor:pointer}
-#showCC{margin:0;width:16px;height:16px;accent-color:var(--mint);cursor:pointer}
+#showHP,#showCC{margin:0;width:16px;height:16px;accent-color:var(--mint);cursor:pointer}
 #ccLegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
 #ccLegend span{border-left:3px solid;padding-left:5px}
 #track .cast{width:calc(var(--col) - 12px - var(--gutter,0px));margin-left:var(--gutter,0px)}
@@ -152,6 +152,10 @@ dialog button{margin-top:12px}
 .ccBar:before{content:"";position:absolute;inset:0;background:currentColor;opacity:.12}
 .ccBar:hover:before,.ccBar:focus-visible:before{opacity:.32}
 #statsCC{display:block;margin:6px 0;color:var(--mint)}
+.cast.hp{height:18px;gap:6px;border:0;padding:0 4px;border-radius:3px;background:#ff9f3414;color:#ffb454;font:600 12px/18px "Segoe UI","Microsoft JhengHei",sans-serif;white-space:nowrap}
+.cast.hp.critical{background:#ff465320;color:#ff767e}
+.cast.hp::before,.cast.hp::after{content:"";height:2px;background:currentColor;flex:1;border-radius:1px;opacity:.8}
+.cast.hp:hover,.cast.hp:focus-visible{outline:1px solid currentColor}
 </style>
 <main>
 <header>
@@ -170,6 +174,9 @@ dialog button{margin-top:12px}
 <p>系統依敵我旗標與施法目標推測隊伍。A 隊是記錄者所在的一方，B 隊是對方。無法判定時不標記。</p>
 <h3>時間軸與事件間隔</h3>
 <p>綠色代表成功施放，橘色代表開始施法，暗紅色代表打斷或被打斷，鮮紅色代表死亡。Δ 表示同一玩家與上一筆可見事件的時間差。長空檔會縮短，密集事件會展開，請以卡片時間為準。</p>
+<h3>血量提醒</h3>
+<p>橘色橫條代表血量跌破 50%，紅色代表跌破 20%。橫條顯示當下的血量比例，點擊可查看時間和生命值。一次跨過兩個門檻時只顯示紅色。相同門檻 3 秒內只提醒一次，血量歸零則交由死亡事件顯示。</p>
+<p>依進階紀錄中同一玩家的相鄰血量快照判斷，時間以首次觀察到跌破門檻為準。缺少快照時可能漏記。提醒獨立於技能篩選，不計入施法次數。</p>
 <h3>受控時間</h3>
 <p>開啟「顯示控場」後，每欄左側的彩色線條代表該玩家受到的控場。線條與技能共用時間刻度，重疊效果會並排。滑鼠移到線條上或點擊，可查看技能、施放者、實際秒數及已知的解除資訊。</p>
 <p>依已分類的減益效果計算，包含沉默、定身與繳械。控場線不受施法篩選影響。刷新不會重複計時，若缺少起點則從首次刷新計算。若缺少解除紀錄，僅以套用或刷新後 10 秒內的死亡作為終點，其他未結束的區間略過。統計中重疊時間只算一次。</p>
@@ -212,7 +219,7 @@ dialog button{margin-top:12px}
 </div>
 <div id="compare">
 <small id="hint">綠色為成功施放，橘色為開始施法，暗紅色為打斷，鮮紅色為死亡，藍色虛線為推定施放。Δ 為同一玩家與上一筆可見事件的間隔。長空檔會縮短，密集事件會展開。右下角「☠ 死亡」表示該次單體技能造成目標死亡。點選卡片查看詳情。</small>
-<div id="ccTools"><label><input id="showCC" type="checkbox" checked>顯示控場</label><div id="ccLegend"></div><small>點選色條查看受控詳情</small></div>
+<div id="ccTools"><label><input id="showHP" type="checkbox" checked>血量提醒</label><label><input id="showCC" type="checkbox" checked>顯示控場</label><div id="ccLegend"></div><small>點選色條查看受控詳情</small></div>
 <div id="board"><div id="lanes"><div id="heads"></div><div id="track"><div id="ccLayer"></div><div id="cards"></div></div></div></div>
 <p id="noEvents" class="pad muted">沒有符合條件的事件。</p>
 </div>
@@ -373,6 +380,31 @@ function parseWorker(){
     }
     return intervals.sort((a,b)=>a.t-b.t)
   }
+  // 進階紀錄的血量屬於快照 GUID，不一定是傷害目標。逐筆比對，只留下跨過門檻的事件。
+  function recordHealth(session,f,t){
+    const offset=f[0].startsWith('SWING_')?9:f[0]==='ENVIRONMENTAL_DAMAGE'?10:12
+    const guid=f[offset], hp=Number(f[offset+2]), max=Number(f[offset+3])
+    if(!guid?.startsWith('Player-') || !(max>0) || !(hp>=0) || !Number.isFinite(t)) return
+    const player=guid===f[1]?f[2]:guid===f[5]?f[6]:null
+    if(!player) return
+    const previous=session.health.get(guid)
+    if(previous && t<previous.t) return
+    if(!hp){
+      session.health.delete(guid)
+      return
+    }
+    const ratio=hp/max
+    const state=previous || {alerts:{}}
+    const limit=ratio<0.2 && state.ratio>=0.2?20:ratio<0.5 && state.ratio>=0.5?50:0
+    if(limit && t-(state.alerts[limit]??-Infinity)>=3000){
+      session.warnings.push({t,guid,player:player.replace(/-KR$/,''),hp,max,limit,kind:6})
+      state.alerts[limit]=t
+      if(limit===20 && state.ratio>=0.5) state.alerts[50]=t
+    }
+    state.ratio=ratio
+    state.t=t
+    session.health.set(guid,state)
+  }
   function markKillingBlows(map,hits){
     // 同一場次內，從目標的真實死亡回查致命命中，再配對最近一次同人、同目標、同技能施放。
     const latest=new Map()
@@ -410,7 +442,7 @@ function parseWorker(){
             session = null
           }
           if(!session){
-            session = {start:t,casts:[],interrupts:[],deaths:[],controls:[],lethalHits:[],maps:[],zones:[]}
+            session = {start:t,casts:[],interrupts:[],deaths:[],controls:[],health:new Map(),warnings:[],lethalHits:[],maps:[],zones:[]}
             sessions.push(session)
           }
         }
@@ -419,11 +451,14 @@ function parseWorker(){
           readControl(s,session)
           return
         }
-        if(s.endsWith(',ST') && (s.includes('  SPELL_DAMAGE,Player-') || s.includes('  RANGE_DAMAGE,Player-'))){
+        if(/  (?:SPELL_(?:PERIODIC_)?(?:DAMAGE|HEAL)|RANGE_DAMAGE|SWING_DAMAGE(?:_LANDED)?|ENVIRONMENTAL_DAMAGE),/.test(s)){
+          const direct=s.endsWith(',ST') && (s.includes('  SPELL_DAMAGE,Player-') || s.includes('  RANGE_DAMAGE,Player-'))
+          const f=fields(s.slice(s.indexOf('  ')+2).trimStart(),direct?42:16)
+          const t=timestamp(s)
+          recordHealth(session,f,t)
+          if(!direct) return
           // 進階紀錄的第 34 欄為過量傷害，-1 表示非致命。只保留單體致命命中。
-          const f=fields(s.slice(s.indexOf('  ')+2).trimStart(),42)
           if(f[41]==='ST' && f[5]?.startsWith('Player-') && f[12]===f[5] && f[14]==='0' && /^\d+$/.test(f[33])){
-            const t=timestamp(s)
             if(Number.isFinite(t)) session.lethalHits.push({t,guid:f[1],targetGuid:f[5],id:f[9]})
           }
           return
@@ -433,17 +468,21 @@ function parseWorker(){
            !s.includes('  SPELL_INTERRUPT,') && !s.includes('  UNIT_DIED,')) return
         const t = timestamp(s)
         if(!Number.isFinite(t)) return
-        const f = fields(s.slice(s.indexOf('  ')+2).trimStart())
+        const success=s.includes('  SPELL_CAST_SUCCESS,Player-')
+        const f = fields(s.slice(s.indexOf('  ')+2).trimStart(),success?16:0)
+        if(success) recordHealth(session,f,t)
         if(f[1]?.startsWith('Player-')) f[2]=f[2]?.replace(/-KR$/,'')
         if(f[5]?.startsWith('Player-')) f[6]=f[6]?.replace(/-KR$/,'')
         if(f[0] === 'MAP_CHANGE' || f[0] === 'ZONE_CHANGE'){
           const list = f[0] === 'MAP_CHANGE' ? session.maps : session.zones
           const prev = list[list.length-1]
+          if(f[0]==='MAP_CHANGE' && prev && prev.id!==f[1]) session.health.clear()
           if(!prev || prev.id !== f[1] || (f[1]==='0' && prev.name!==f[2]))
             list.push({id:f[1],name:f[2] || '未知地圖',start:t})
         }else if(f[0]==='UNIT_DIED'){
           // 此版本第 10 欄為假死旗標，只接受明確標示為非假死的玩家事件。
           if(f[5]?.startsWith('Player-') && f[9]==='0'){
+            session.health.delete(f[5])
             session.deaths.push({t,guid:f[5],player:f[6],spell:'死亡',id:'',kind:4})
           }
         }else if(f[0]==='SPELL_INTERRUPT'){
@@ -495,6 +534,7 @@ function parseWorker(){
           m.deaths=s.deaths.filter(c=>c.t>=m.start && c.t<stop).sort((a,b)=>a.t-b.t)
           m.interrupts=s.interrupts.filter(c=>c.t>=m.start && c.t<stop)
           if(m.end-m.start>=30000 && m.name!=='銀月城'){
+            m.warnings=s.warnings.filter(c=>c.t>=m.start && c.t<stop)
             m.controls=buildControls(m,s.controls,stop)
             markKillingBlows(m,s.lethalHits)
             groups.push(m)
@@ -913,7 +953,7 @@ function showStats(guid,name){
   $('stats').showModal()
   list.scrollTop=0
 }
-const ccColors={'昏迷':'#ff686e','恐懼':'#c191ff','癱瘓':'#ffda61','迷惑':'#ff9d50','沉默':'#68baff','定身':'#52e3a1','繳械':'#bcc8d7'}
+const ccColors={'昏迷':'#ffda61','恐懼':'#c191ff','癱瘓':'#ff686e','迷惑':'#ff9d50','沉默':'#999','定身':'#52e3a1','繳械':'#bcc8d7'}
 $('ccLegend').replaceChildren(...Object.entries(ccColors).map(([type,color])=>{
   const item=el('span',type)
   item.style.color=color
@@ -961,9 +1001,9 @@ function placeControls(controls,ticks){
   $('ccLayer').replaceChildren(...bars)
   $('track').style.setProperty('--gutter',Math.max(0,...slots.map(s=>s.length))*22+'px')
 }
-$('showCC').onchange=()=>{
+$('showHP').onchange=$('showCC').onchange=()=>{
   const board=$('board')
-  const anchor=positions.find(p=>p.y>=board.scrollTop)
+  const anchor=positions.find(p=>p.c.kind!==6 && p.y>=board.scrollTop)
   const distance=anchor?anchor.y-board.scrollTop:0
   drawBoard(board.scrollTop)
   if(anchor){
@@ -977,7 +1017,8 @@ function drawBoard(scrollTop=0){
   const enabled=$('showCC').checked
   $('ccLegend').hidden=!enabled
   const controls=enabled?current.controls.filter(a=>selected.includes(a.guid)):[]
-  const visible=filtered.length || controls.length
+  const timeline=$('showHP').checked?filtered.concat(current.warnings.filter(c=>selected.includes(c.guid))).sort((a,b)=>a.t-b.t):filtered
+  const visible=timeline.length || controls.length
   $('noEvents').hidden=!!visible
   $('noEvents').textContent=n?'沒有符合條件的事件。':'請從「比較玩家」選擇角色。若沒有可選玩家，請先校正職業。'
   board.hidden=!visible
@@ -988,7 +1029,7 @@ function drawBoard(scrollTop=0){
   positions=[]
   // 施法與控場起訖共用時間刻度。短時間內連續事件可展開，但同一時間點仍然對齊。
   const ticks=new Map(), endings=new Map()
-  for(const c of filtered) ticks.set(c.t,0)
+  for(const c of timeline) ticks.set(c.t,0)
   for(const a of controls){
     ticks.set(a.t,0)
     ticks.set(a.end,0)
@@ -1003,17 +1044,20 @@ function drawBoard(scrollTop=0){
       y=Math.max(y,ticks.get(a.t)+minHeight)
     }
     let end=i
-    while(end<filtered.length && filtered[end].t===t){
-      const prior=last[selected.indexOf(filtered[end].guid)]
-      if(prior) y=Math.max(y,prior.y+68)
+    while(end<timeline.length && timeline[end].t===t){
+      const prior=last[selected.indexOf(timeline[end].guid)]
+      if(prior) y=Math.max(y,prior.bottom)
       end++
     }
     ticks.set(t,y)
     const batch=[]
     while(i<end){
-      const c=filtered[i++], col=selected.indexOf(c.guid), prior=last[col]
-      const pos={c,col,y:prior?.c.t===t?prior.y+68:y,gap:prior?t-prior.c.t:null}
-      counts[col]++
+      const c=timeline[i++], col=selected.indexOf(c.guid), prior=last[col]
+      const top=prior?.c.t===t?prior.bottom:y
+      const lastEvent=prior?.lastEvent
+      const pos={c,col,y:top,bottom:top+(c.kind===6?20:68),gap:lastEvent==null?null:t-lastEvent,
+        lastEvent:c.kind===6?lastEvent:t}
+      if(c.kind!==6) counts[col]++
       last[col]=pos
       batch.push(pos)
     }
@@ -1114,6 +1158,18 @@ function drawCards(){
     const b=el('button','','cast'+(c.kind===5?' inferred':c.kind===1?' starting':c.kind>=2?' interrupt':''))
     b.style.top=y+'px'
     b.style.left='calc('+(col*100/selected.length)+'% + 6px)'
+    if(c.kind===6){
+      const percent=(Math.floor(c.hp*1000/c.max)/10).toFixed(1)+'%'
+      b.className='cast hp'+(c.limit===20?' critical':'')
+      b.textContent='血量 '+percent+'  ·  '+elapsed(c.t).slice(0,-4)
+      b.title=c.player+'　'+elapsed(c.t)+'\n血量跌破 '+c.limit+'%　·　'+percent+'\n生命值　'+fmt(c.hp)+' / '+fmt(c.max)
+      b.onclick=()=>{
+        $('info').textContent=b.title
+        $('detail').showModal()
+      }
+      cards.push(b)
+      continue
+    }
     if(c.kind===4){
       b.className='cast death'
       const body=el('span','')
