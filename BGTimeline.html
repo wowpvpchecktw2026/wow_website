@@ -595,7 +595,7 @@ function loadFile(file){
       if(!groups.length) return fail('排除銀月城後，找不到持續至少 30 秒且有玩家施法的地圖片段。')
       $('progress').hidden=true
       $('layout').hidden=false
-      $('status').textContent=name+'　·　僅列出持續至少 30 秒且有玩家施法的地圖片段，已排除銀月城'
+      $('status').textContent=name
       $('total').textContent=groups.length+' 段'
       $('maps').replaceChildren(...groups.map((m,i)=>{
         const b=el('button','')
@@ -1216,9 +1216,9 @@ function selectMap(index){
   $('title').textContent=current.name
   $('period').textContent=clock(current.start)+' – '+clock(current.end).slice(6)+(current.id?'　·　ID '+current.id:'')
   const players=new Map(current.casts.concat(current.deaths,current.inferred).map(c=>[c.guid,c.player]))
-  $('summary').textContent=players.size+' 位玩家　·　'+fmt(current.casts.filter(c=>!c.kind).length)+' 次成功施放'
   teams=identifyTeams(current.casts.concat(current.inferred))
-  if(teams.size) $('summary').textContent+='　·　A隊 我方／B隊 對方'
+  $('summary').textContent=teams.size?'A隊 我方／B隊 對方':''
+  $('summary').hidden=!teams.size
   roster=Array.from(players).sort((a,b)=>(teams.get(a[0])||'Z').localeCompare(teams.get(b[0])||'Z') || a[1].localeCompare(b[1],'zh-TW'))
   const totals=new Map()
   for(const c of current.casts) totals.set(c.guid,(totals.get(c.guid)||0)+1)
