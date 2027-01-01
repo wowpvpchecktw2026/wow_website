@@ -177,7 +177,9 @@ dialog button{margin-top:12px}
 .playerToggle button{min-width:0;flex:1}
 .playerToggle input:not(:checked)+button{opacity:.55}
 .squad b{font:13px Consolas,monospace;flex:none}
-.squad span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.squad .replayPlayer{display:flex;flex:1;min-width:0;flex-wrap:wrap;align-items:center;column-gap:4px}
+.replayPlayer span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.replayPlayer small{font-weight:700}
 .squad small{font-size:12px;flex:none}
 .squad small.unknown{color:#66c6ff}
 .deadKey,.squad button.isDead small{background:#8c1414;color:white;padding:1px 6px;border-radius:5px;font-size:12px}
@@ -204,7 +206,7 @@ dialog button{margin-top:12px}
 <h3>適用範圍</h3>
 <p>本頁面主要用於分析戰場紀錄，尚未針對單排競技場的 6 回合賽制特別調整顯示方式。</p>
 <h3>戰場位置回放</h3>
-<p>座標圖北方朝上，不含地形。「自動放大」依目前可見玩家的位置調整視野，最多放大至 160%。選擇「全場」可固定顯示整場活動範圍。每場預設勾選雙方所有有位置紀錄的玩家，與時間軸分開設定。取消勾選可隱藏該玩家的圓點、名稱與軌跡。點擊名字可顯示並聚焦該玩家。玩家名稱與存活時的圓點底色代表職業，名稱連接線與移動軌跡以藍色表示 A 隊、白色表示 B 隊。圓點編號對應兩側名單，灰色問號代表隊伍未判定。名單顯示最近一次血量快照。</p>
+<p>座標圖北方朝上，不含地形。「自動放大」依目前可見玩家的位置調整視野，最多放大至 160%。選擇「全場」可固定顯示整場活動範圍。每場預設勾選雙方所有有位置紀錄的玩家，與時間軸分開設定。取消勾選可隱藏該玩家的圓點、名稱與軌跡。點擊名字可顯示並聚焦該玩家。玩家名稱與存活時的圓點底色代表職業，名稱連接線與移動軌跡以藍色表示 A 隊、白色表示 B 隊。圓點編號對應兩側名單，灰色問號代表隊伍未判定。名單顯示最近一次血量快照。玩家名稱旁的 [恐懼]、[昏迷] 等標記代表當下受到的控場，分類、顏色和起訖時間與時間軸一致。</p>
 <p>位置僅在部分戰鬥事件發生時更新。相距 2 秒以內的短距離移動會平滑補間。超過 2 秒以「舊」標示並淡出，5 秒後隱藏圓點。尚無座標或座標已過期時顯示「未知」。沒有座標不代表玩家已離場或隱形。切換分頁會暫停回放，選擇其他場次會定位到第一筆座標。「跳至交戰」會移至第一次以對方玩家為目標的成功施法。</p>
 <p>「👻 隱形」表示紀錄出現潛行、隱形、影遁、偽裝或消失等效果。效果解除、被打破或玩家死亡時停止標示。缺少解除紀錄時，推估至下次對敵方玩家成功施法，最長 30 秒。隱形期間仍依實際座標更新圓點。</p>
 <p>深紅色 × 標出死亡前最後已知位置，不代表靈魂移動位置。死亡判定排除假死。優先以靈魂治療判定復活。缺少該事件時，以血量回到 50% 以上的快照推估，最長標記 35 秒。逾時僅停止標記，不代表已確認復活。</p>
@@ -1448,7 +1450,10 @@ function prepareReplay(){
     const label=el('span',name.split('-')[0]), code=el('b',team+pad(number))
     code.style.color=color
     label.style.color=playerClass(guid)[1]
-    row.append(code,label,status)
+    const identity=el('span','','replayPlayer')
+    identity.append(label)
+    const controls=current.controls.filter(a=>a.guid===guid)
+    row.append(code,identity,status)
     row.title=name+' · '+playerClass(guid)[0]
     const toggle=el('div','','playerToggle'), box=el('input','')
     box.type='checkbox'
@@ -1462,7 +1467,7 @@ function prepareReplay(){
     row.onclick=()=>{box.checked=true;focusPlayer(guid)}
     toggle.append(box,row)
     $(team==='B'?'enemies':'allies').append(toggle)
-    return {guid,name,points,number,team,color,row,status,label,box,stealth:stealthWindows(guid),deaths:deathWindows(guid,points)}
+    return {guid,name,points,number,team,color,row,status,label,box,identity,controls,controlKey:'',stealth:stealthWindows(guid),deaths:deathWindows(guid,points)}
   })
   extent={x:(left+right)/2,y:(top+bottom)/2,w:Math.max(30,right-left),h:Math.max(30,bottom-top)}
   if(replayTracks.length) cursor=Math.max(0,Math.min(...replayTracks.map(p=>p.points[0])))
@@ -1492,6 +1497,24 @@ function locate(points,ms){
     }
   }
   return {x,y,hp,age,alpha:age<=2000?1:(5000-age)/3000}
+}
+function updateReplayControls(p,time){
+  const types=[]
+  if(p.box.checked && !p.death){
+    for(const a of p.controls){
+      if(a.t>time) break
+      if(time<a.end && !types.includes(a.type)) types.push(a.type)
+    }
+  }
+  const key=types.join('|')
+  if(p.controlKey===key) return
+  p.controlKey=key
+  p.identity.replaceChildren(p.label)
+  for(const type of types){
+    const badge=el('small','['+type+']')
+    badge.style.color=ccColors[type]
+    p.identity.append(badge)
+  }
 }
 function drawReplay(){
   if(!replayOpen || !current || !replayTracks.length) return
@@ -1546,6 +1569,7 @@ function drawReplay(){
   let info='點選名單或圓點可標示玩家，再點一次取消。'
   for(const [index,p] of replayTracks.entries()){
     const pos=snapshots[index]
+    updateReplayControls(p,current.start+ms)
     p.row.classList.toggle('isDead',p.box.checked && !!p.death)
     const stealth=p.stealth.some(s=>cursor>=s.start && cursor<s.end)
     const status=!p.box.checked?'隱藏':p.death?'死亡中':stealth?'👻 隱形':
