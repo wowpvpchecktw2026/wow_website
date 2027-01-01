@@ -88,6 +88,8 @@ aside{padding:10px 16px;margin-bottom:14px}
 .cast{position:absolute;display:flex;gap:8px;align-items:center;width:calc(var(--col) - 12px);height:64px;text-align:left;padding:6px 8px;background:#18392d;border:1px solid #30855d;border-radius:6px;color:#e5f6ed}
 .cast:hover,.cast:focus{border-color:white;filter:brightness(1.15)}
 .cast.starting{background:#402f19;border-color:#bb8432}
+.cast.inferred{background:#1b314e;border:1px dashed #77baff}
+.cast.inferred small,.estimate{color:#93caff}
 .cast.interrupt{background:#452427;border-color:#bf5158}
 .cast.death,.cast.death:hover{background:#d40d1c;color:#fff;border-color:#ff4953}
 .cast.death i{font:26px/33px "Segoe UI Symbol",sans-serif;box-shadow:none}
@@ -139,6 +141,17 @@ dialog button{margin-top:12px}
 #ruleContent{max-height:65vh;overflow:auto;overscroll-behavior:contain;padding:16px 20px 20px;font-size:14px;color:#d3deed}
 #ruleContent h3{font-size:15px;margin:0 0 4px;color:var(--mint)}
 #ruleContent p+h3{margin-top:15px}
+#ccTools{display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px;padding:9px 16px;background:#0d1722;border-top:1px solid var(--line)}
+#ccTools label{display:flex;align-items:center;gap:7px;color:#eef4ff;cursor:pointer}
+#showCC{margin:0;width:16px;height:16px;accent-color:var(--mint);cursor:pointer}
+#ccLegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
+#ccLegend span{border-left:3px solid;padding-left:5px}
+#track .cast{width:calc(var(--col) - 12px - var(--gutter,0px));margin-left:var(--gutter,0px)}
+.ccBar{position:absolute;display:flex;align-items:center;justify-content:center;width:20px;padding:0;overflow:hidden;background:#111d2a;border:0;border-left:4px solid;border-radius:4px;font-size:11px;line-height:1;font-weight:600;white-space:nowrap}
+.ccBar span{writing-mode:vertical-rl;letter-spacing:.4px}
+.ccBar:before{content:"";position:absolute;inset:0;background:currentColor;opacity:.12}
+.ccBar:hover:before,.ccBar:focus-visible:before{opacity:.32}
+#statsCC{display:block;margin:6px 0;color:var(--mint)}
 </style>
 <main>
 <header>
@@ -157,6 +170,12 @@ dialog button{margin-top:12px}
 <p>系統依敵我旗標與施法目標推測隊伍。A 隊是記錄者所在的一方，B 隊是對方。無法判定時不標記。</p>
 <h3>時間軸與事件間隔</h3>
 <p>綠色代表成功施放，橘色代表開始施法，暗紅色代表打斷或被打斷，鮮紅色代表死亡。Δ 表示同一玩家與上一筆可見事件的時間差。長空檔會縮短，密集事件會展開，請以卡片時間為準。</p>
+<h3>受控時間</h3>
+<p>開啟「顯示控場」後，每欄左側的彩色線條代表該玩家受到的控場。線條與技能共用時間刻度，重疊效果會並排。滑鼠移到線條上或點擊，可查看技能、施放者、實際秒數及已知的解除資訊。</p>
+<p>依已分類的減益效果計算，包含沉默、定身與繳械。控場線不受施法篩選影響。刷新不會重複計時，若缺少起點則從首次刷新計算。若缺少解除紀錄，僅以套用或刷新後 10 秒內的死亡作為終點，其他未結束的區間略過。統計中重疊時間只算一次。</p>
+<h3>推定施放</h3>
+<p>藍色虛線卡片代表從玩家施加的控場效果推定的施法。若附近已有對應的成功施放，就不再補記。時間以效果套用為準，可能晚於實際施法。群體技能短時間內命中多人會合併顯示。部分被動效果、延遲陷阱與來源不明的事件會略過。</p>
+<p>「全部事件」包含推定施放，也可選「僅顯示推定施放」。技能統計會分開列出推定次數，原始表格與成功施放總數維持不變。</p>
 <h3>技能施放次數</h3>
 <p>開始施法與成功施放可能屬於同一次施法。點擊玩家名稱或 ⓘ，可查看該場依技能 ID 統計的成功施放次數。統計不受搜尋或事件篩選影響。時間軸和統計都會略過已隱藏的技能，表格仍保留原始施法紀錄。</p>
 <h3>死亡與致命一擊</h3>
@@ -184,7 +203,7 @@ dialog button{margin-top:12px}
 <div id="playerMenu" popover="auto" role="group" aria-label="比較玩家，最多選擇六位"></div>
 </div>
 <label id="single" hidden>玩家<select id="player"></select></label>
-<label>施法事件<select id="mode"><option value="0">成功施放</option><option value="1">開始施法</option><option id="both" value="2">全部事件（含打斷、死亡）</option><option id="deathOnly" value="4">僅顯示死亡</option></select></label>
+<label>施法事件<select id="mode"><option value="0">成功施放</option><option value="1">開始施法</option><option id="both" value="2">全部事件（含打斷、死亡）</option><option id="deathOnly" value="4">僅顯示死亡</option><option id="inferredOnly" value="5">僅顯示推定施放</option></select></label>
 <label>技能搜尋<input id="search" type="search" placeholder="技能名稱或 ID"></label>
 </div>
 <div id="picks"></div>
@@ -192,15 +211,16 @@ dialog button{margin-top:12px}
 <div id="chart"></div><div id="axis"></div>
 </div>
 <div id="compare">
-<small id="hint">綠色為成功施放，橘色為開始施法，暗紅色為打斷，鮮紅色為死亡。Δ 為同一玩家與上一筆可見事件的間隔。長空檔會縮短，密集事件會展開。右下角「☠ 死亡」表示該次單體技能造成目標死亡。點選卡片查看詳情。</small>
-<div id="board"><div id="lanes"><div id="heads"></div><div id="track"></div></div></div>
+<small id="hint">綠色為成功施放，橘色為開始施法，暗紅色為打斷，鮮紅色為死亡，藍色虛線為推定施放。Δ 為同一玩家與上一筆可見事件的間隔。長空檔會縮短，密集事件會展開。右下角「☠ 死亡」表示該次單體技能造成目標死亡。點選卡片查看詳情。</small>
+<div id="ccTools"><label><input id="showCC" type="checkbox" checked>顯示控場</label><div id="ccLegend"></div><small>點選色條查看受控詳情</small></div>
+<div id="board"><div id="lanes"><div id="heads"></div><div id="track"><div id="ccLayer"></div><div id="cards"></div></div></div></div>
 <p id="noEvents" class="pad muted">沒有符合條件的事件。</p>
 </div>
 <dialog id="jobDialog"><h2>玩家職業</h2><small>依本檔案的施法技能推測。若有誤可手動指定，套用到同一角色的所有場次，重新匯入後重設。</small><div id="jobs"></div><form method="dialog"><button>完成</button></form></dialog>
 <dialog id="stats" closedby="any" aria-labelledby="statsName">
 <form method="dialog"><button>關閉</button></form>
 <h2 id="statsName"></h2>
-<small id="statsTotal"></small>
+<small id="statsTotal"></small><small id="statsCC"></small>
 <div id="statsList"></div>
 </dialog>
 <dialog id="detail"><div id="info"></div><form method="dialog"><button>關閉</button></form></dialog>
@@ -236,6 +256,122 @@ function parseWorker(){
     }
     out.push(v)
     return out
+  }
+  // 依實際作用在目標身上的減益 ID 分類，施法 ID 可能與它不同。
+  const controlTypes=new Map()
+  function classify(type,ids){
+    for(const id of ids) controlTypes.set(String(id),type)
+  }
+  classify('昏迷',[408,853,1833,5211,20549,24394,30283,46968,89766,91797,91800,107079,117526,119381,132168,132169,163505,179057,200200,205630,211881,221562,203123,255723,255941,287712,305485,353759,377048])
+  classify('恐懼',[5246,5484,5782,6789,8122,118699,207685,316593])
+  classify('癱瘓',[118,1776,3355,6770,20066,28271,28272,51514,61721,61780,82691,115078,126819,161353,161354,161355,161372,200196,211004,211010,211015,217832,221527,269352,277778,277784,277787,309328,360806])
+  classify('迷惑',[99,605,2094,31661,33786,105421,207167,317898])
+  classify('沉默',[15487,47476,1330,78675,81261,196364,204490,202933])
+  classify('定身',[122,339,33395,45334,64695,91807,102359,105771,114404,116706,135373,157997,199042,201158,212638,233395,355689,384648])
+  classify('繳械',[207777,236077,233759,209749])
+  function readControl(s,session){
+    const f=fields(s.slice(s.indexOf('  ')+2).trimStart(),16)
+    if(!f[5]?.startsWith('Player-')) return
+    const event=f[0], dispel=event==='SPELL_DISPEL'
+    const id=dispel?f[12]:f[9], type=controlTypes.get(id)
+    if(!type || !f.includes('DEBUFF')) return
+    const t=timestamp(s)
+    if(!Number.isFinite(t)) return
+    session.controls.push({t,event,type,id,guid:f[5],player:f[6].replace(/-KR$/,''),
+      source:f[1],flags:Number(f[3]),caster:f[2].replace(/-KR$/,''),spell:f[10],extra:f[13]})
+  }
+  // 只從可辨識的主動控場推定施法。延遲陷阱、被動觸發等效果不能可靠反推施法時點。
+  const indirect=new Set([3355,82691,114404,117526,196364,207685,317898,81261,64695,233395,199042,201158,1330,204490,377048])
+  const castIds=new Map([
+    [45334,16979],[105421,115750],[105771,100],[118699,5782],[132168,46968],
+    [132169,107570],[163505,1822],[200196,88625],[200200,88625],[255723,255654],
+    [255941,255937],[355689,358385],[24394,474421]
+  ])
+  const areaEffects=new Set([99,122,5246,5484,8122,20549,31661,46968,102359,105421,119381,132168,132169,157997,179057,207167,209749,255723,255941,353759,355689])
+  function inferCasts(casts,events){
+    const names=new Map(casts.map(c=>[c.id,c.spell]))
+    const recorded=new Map(), pending=new Map(), result=[]
+    for(const c of casts){
+      if(c.kind!==0) continue
+      if(!recorded.has(c.guid)) recorded.set(c.guid,[])
+      recorded.get(c.guid).push(c)
+    }
+    const applied=events.filter(a=>a.event==='SPELL_AURA_APPLIED' && a.source.startsWith('Player-') &&
+      a.source!==a.guid && !indirect.has(Number(a.id))).sort((a,b)=>a.t-b.t)
+    for(const a of applied){
+      const effect=Number(a.id), area=areaEffects.has(effect)
+      const id=String(castIds.get(effect)??effect)
+      const key=a.source+'|'+id+(area?'':'|'+a.guid)
+      const previous=pending.get(key)
+      if(previous && a.t-previous.t<=(area?350:100)){
+        if(!previous.targets.some(target=>target.guid===a.guid))
+          previous.targets.push({guid:a.guid,name:a.player})
+        continue
+      }
+      const existing=(recorded.get(a.source)||[]).some(c=>{
+        const lag=a.t-c.t
+        if(lag < -250 || lag > (effect===353759?4000:1500)) return false
+        // 魔眼光束後緊接的混沌新星可能是連帶效果，避免額外推定一次主動施法。
+        if(effect===179057 && c.id==='198013' && lag>=0 && lag<=500) return true
+        if(c.id!==id && c.id!==a.id && c.spell!==a.spell) return false
+        return area || !c.targetGuid?.startsWith('Player-') || c.targetGuid===a.guid || c.targetGuid===a.source
+      })
+      if(existing) continue
+      const inferred={t:a.t,kind:5,guid:a.source,player:a.caster,flags:a.flags,
+        id,spell:names.get(id)||a.spell,effectId:a.id,targetGuid:a.guid,target:a.player,targets:[{guid:a.guid,name:a.player}]}
+      pending.set(key,inferred)
+      result.push(inferred)
+    }
+    return result
+  }
+  function buildControls(map,events,stop){
+    const intervals=[], active=new Map(), endings=[]
+    const inMap=events.filter(e=>e.t>=map.start && e.t<stop)
+    map.inferred=inferCasts(map.casts,inMap)
+    const deaths=map.deaths.map(d=>({t:d.t,guid:d.guid,event:'UNIT_DIED'}))
+    const badges=map.casts.filter(c=>c.kind===0 && c.id==='336126')
+    function finish(key,t,reason){
+      const start=active.get(key)
+      if(!start) return
+      active.delete(key)
+      // 超出短期控場的推算範圍時，不能把後續任意一次死亡視為解除。
+      if(reason==='死亡' && t-(start.refreshed??start.t)>10000) return
+      if(t>start.t) intervals.push({...start,end:t,reason})
+    }
+    for(const e of inMap.concat(deaths).sort((a,b)=>a.t-b.t)){
+      if(e.event==='UNIT_DIED'){
+        for(const [key,start] of active) if(start.guid===e.guid) finish(key,e.t,'死亡')
+        continue
+      }
+      const key=e.guid+'|'+e.id+'|'+e.source
+      if(e.event==='SPELL_AURA_APPLIED'){
+        active.set(key,{...e})
+      }else if(e.event==='SPELL_AURA_REFRESH'){
+        if(active.has(key)) active.get(key).refreshed=e.t
+        else active.set(key,{...e,partial:true})
+      }else if(e.event==='SPELL_AURA_REMOVED'){
+        if(active.has(key)) finish(key,e.t,'效果移除')
+        else if(e.source==='0000000000000000'){
+          const matches=Array.from(active).filter(([,a])=>a.guid===e.guid && a.id===e.id)
+          if(matches.length===1) finish(matches[0][0],e.t,'效果移除')
+        }
+      }else if(e.event==='SPELL_DISPEL' || e.event.startsWith('SPELL_AURA_BROKEN')){
+        const reason=e.event==='SPELL_DISPEL'?'驅散 · '+e.caster+'（'+e.spell+'）':e.extra?'被打破 · '+e.extra:'被打破'
+        endings.push({...e,reason})
+        const keys=Array.from(active).filter(([,a])=>a.guid===e.guid && a.id===e.id)
+        if(keys.length===1) finish(keys[0][0],e.t,reason)
+      }
+    }
+    // 移除與驅散事件的寫入順序可能相反。僅採用時間相近且目標相符的紀錄。
+    for(const a of intervals){
+      if(a.reason!=='效果移除') continue
+      const near=e=>e.guid===a.guid && Math.abs(e.t-a.end)<=50
+      const ending=endings.find(e=>near(e) && e.id===a.id)
+      if(ending) a.reason=ending.reason
+      else if(map.deaths.some(near)) a.reason='死亡'
+      else if(badges.some(near)) a.reason='同時使用鬥士勳章'
+    }
+    return intervals.sort((a,b)=>a.t-b.t)
   }
   function markKillingBlows(map,hits){
     // 同一場次內，從目標的真實死亡回查致命命中，再配對最近一次同人、同目標、同技能施放。
@@ -274,11 +410,15 @@ function parseWorker(){
             session = null
           }
           if(!session){
-            session = {start:t,casts:[],interrupts:[],deaths:[],lethalHits:[],maps:[],zones:[]}
+            session = {start:t,casts:[],interrupts:[],deaths:[],controls:[],lethalHits:[],maps:[],zones:[]}
             sessions.push(session)
           }
         }
         last = s
+        if((s.includes('  SPELL_AURA_') || s.includes('  SPELL_DISPEL,')) && s.includes(',DEBUFF')){
+          readControl(s,session)
+          return
+        }
         if(s.endsWith(',ST') && (s.includes('  SPELL_DAMAGE,Player-') || s.includes('  RANGE_DAMAGE,Player-'))){
           // 進階紀錄的第 34 欄為過量傷害，-1 表示非致命。只保留單體致命命中。
           const f=fields(s.slice(s.indexOf('  ')+2).trimStart(),42)
@@ -355,6 +495,7 @@ function parseWorker(){
           m.deaths=s.deaths.filter(c=>c.t>=m.start && c.t<stop).sort((a,b)=>a.t-b.t)
           m.interrupts=s.interrupts.filter(c=>c.t>=m.start && c.t<stop)
           if(m.end-m.start>=30000 && m.name!=='銀月城'){
+            m.controls=buildControls(m,s.controls,stop)
             markKillingBlows(m,s.lethalHits)
             groups.push(m)
           }
@@ -451,7 +592,7 @@ function detectClasses(){
   guesses.clear()
   overrides.clear()
   const seen=new Map()
-  for(const group of groups) for(const c of group.casts){
+  for(const group of groups) for(const c of group.casts.concat(group.inferred)){
     const id=Number(c.id)
     if(!spellClass.has(id)) continue
     if(!seen.has(c.guid)) seen.set(c.guid,new Set())
@@ -540,7 +681,7 @@ $('editJobs').onclick=()=>{
   }))
   $('jobDialog').showModal()
 }
-const actions=['成功施放','開始施法','打斷','被打斷','死亡']
+const actions=['成功施放','開始施法','打斷','被打斷','死亡','推定施放']
 let selected=[], roster=[], positions=[], comparing=true
 function hasClass(id){
   return overrides.has(id) || guesses.has(id)
@@ -661,7 +802,8 @@ $('view').onclick=()=>{
   $('single').hidden=$('list').hidden=comparing
   $('multi').hidden=$('compare').hidden=$('picks').hidden=!comparing
   $('deathOnly').hidden=!comparing
-  if(!comparing && $('mode').value==='4') $('mode').value='2'
+  $('inferredOnly').hidden=!comparing
+  if(!comparing && ['4','5'].includes($('mode').value)) $('mode').value='2'
   $('both').textContent=comparing?'全部事件（含打斷、死亡）':'開始與成功'
   filter()
 }
@@ -744,6 +886,8 @@ function showStats(guid,name){
   $('statsName').textContent=name
   $('statsName').style.color=playerClass(guid)[1]
   $('statsTotal').textContent=current.name+' · '+ranked.length+' 種技能 · 成功施放 '+fmt(total)+' 次'
+  const ccCount=current.controls.filter(a=>a.guid===guid).length
+  $('statsCC').textContent='受控 '+ccCount+' 次 · 累計 '+(controlTotal(guid)/1000).toFixed(2)+' 秒（重疊不重算）'
   const list=$('statsList')
   list.replaceChildren(...ranked.map(spell=>{
     const row=el('div','','statRow')
@@ -752,30 +896,119 @@ function showStats(guid,name){
     return row
   }))
   if(!total) list.append(el('p','本場沒有成功施放的技能。','muted'))
+  const estimates=new Map()
+  for(const c of current.inferred){
+    if(c.guid!==guid || hiddenSkill(c)) continue
+    if(!estimates.has(c.id)) estimates.set(c.id,{name:c.spell,count:0})
+    estimates.get(c.id).count++
+  }
+  if(estimates.size){
+    list.append(el('p','推定施放（另計）','estimate'))
+    for(const [id,spell] of Array.from(estimates).sort((a,b)=>b[1].count-a[1].count)){
+      const row=el('div','','statRow')
+      row.append(el('span',spell.name),el('small','#'+id),el('strong',fmt(spell.count)+' 次'))
+      list.append(row)
+    }
+  }
   $('stats').showModal()
   list.scrollTop=0
 }
+const ccColors={'昏迷':'#ff686e','恐懼':'#c191ff','癱瘓':'#ffda61','迷惑':'#ff9d50','沉默':'#68baff','定身':'#52e3a1','繳械':'#bcc8d7'}
+$('ccLegend').replaceChildren(...Object.entries(ccColors).map(([type,color])=>{
+  const item=el('span',type)
+  item.style.color=color
+  return item
+}))
+function controlTotal(guid){
+  let end=0, total=0
+  for(const a of current.controls){
+    if(a.guid!==guid) continue
+    total+=Math.max(0,a.end-Math.max(end,a.t))
+    end=Math.max(end,a.end)
+  }
+  return total
+}
+function controlDetails(a){
+  return a.type+' · '+a.spell+' #'+a.id+'\n施放者　'+(a.caster==='nil'?'未知':a.caster)+
+    '\n受控者　'+a.player+'\n時間　'+elapsed(a.t)+' – '+elapsed(a.end)+
+    '\n持續　'+((a.end-a.t)/1000).toFixed(3)+' 秒\n結束　'+a.reason+
+    (a.partial?'\n缺少起始紀錄，從刷新時間起算。':'')
+}
+function placeControls(controls,ticks){
+  const slots=selected.map(()=>[])
+  const bars=controls.map(a=>{
+    const col=selected.indexOf(a.guid), lanes=slots[col]
+    let slot=lanes.findIndex(end=>end<=a.t)
+    if(slot<0) slot=lanes.length
+    lanes[slot]=a.end
+    const start=ticks.get(a.t), height=ticks.get(a.end)-start
+    const bar=el('button','','ccBar')
+    bar.style.left='calc('+(100*col/selected.length)+'% + '+(5+slot*22)+'px)'
+    bar.style.top=start+'px'
+    bar.style.height=height+'px'
+    bar.style.color=ccColors[a.type]
+    bar.title=controlDetails(a)
+    bar.setAttribute('aria-label',bar.title)
+    const seconds=Number(((a.end-a.t)/1000).toFixed(2))
+    const label=a.type+' '+(seconds || '<0.01')+'秒'
+    bar.append(el('span',height>=96?label:height>=38?a.type:''))
+    bar.onclick=()=>{
+      $('info').textContent=bar.title
+      $('detail').showModal()
+    }
+    return bar
+  })
+  $('ccLayer').replaceChildren(...bars)
+  $('track').style.setProperty('--gutter',Math.max(0,...slots.map(s=>s.length))*22+'px')
+}
+$('showCC').onchange=()=>{
+  const board=$('board')
+  const anchor=positions.find(p=>p.y>=board.scrollTop)
+  const distance=anchor?anchor.y-board.scrollTop:0
+  drawBoard(board.scrollTop)
+  if(anchor){
+    const next=positions.find(p=>p.c===anchor.c)
+    if(next) board.scrollTop=Math.max(0,next.y-distance)
+    drawCards()
+  }
+}
 function drawBoard(scrollTop=0){
   const n=selected.length, lanes=$('lanes'), board=$('board')
-  $('noEvents').hidden=!!filtered.length
+  const enabled=$('showCC').checked
+  $('ccLegend').hidden=!enabled
+  const controls=enabled?current.controls.filter(a=>selected.includes(a.guid)):[]
+  const visible=filtered.length || controls.length
+  $('noEvents').hidden=!!visible
   $('noEvents').textContent=n?'沒有符合條件的事件。':'請從「比較玩家」選擇角色。若沒有可選玩家，請先校正職業。'
-  board.hidden=!filtered.length
+  board.hidden=!visible
   lanes.style.minWidth=(n*242)+'px'
   lanes.style.maxWidth=(n*560)+'px'
   lanes.style.setProperty('--col',100/(n||1)+'%')
   const names=new Map(roster), counts=selected.map(()=>0), last=selected.map(()=>null)
   positions=[]
-  let y=10, previous=filtered[0]?.t
-  // 共用時間座標，同一毫秒的首筆事件對齊，連續施法保留卡片高度。
-  for(let i=0;i<filtered.length;){
-    const t=filtered[i].t
-    y+=Math.min(190,(t-previous)*0.049)
+  // 施法與控場起訖共用時間刻度。短時間內連續事件可展開，但同一時間點仍然對齊。
+  const ticks=new Map(), endings=new Map()
+  for(const c of filtered) ticks.set(c.t,0)
+  for(const a of controls){
+    ticks.set(a.t,0)
+    ticks.set(a.end,0)
+    if(!endings.has(a.end)) endings.set(a.end,[])
+    endings.get(a.end).push(a)
+  }
+  let y=10, previous=null, i=0
+  for(const t of Array.from(ticks.keys()).sort((a,b)=>a-b)){
+    if(previous!==null) y+=Math.min(190,(t-previous)*0.049)
+    for(const a of endings.get(t)||[]){
+      const minHeight=a.end-a.t>=500?100:a.end-a.t>=200?40:12
+      y=Math.max(y,ticks.get(a.t)+minHeight)
+    }
     let end=i
     while(end<filtered.length && filtered[end].t===t){
       const prior=last[selected.indexOf(filtered[end].guid)]
       if(prior) y=Math.max(y,prior.y+68)
       end++
     }
+    ticks.set(t,y)
     const batch=[]
     while(i<end){
       const c=filtered[i++], col=selected.indexOf(c.guid), prior=last[col]
@@ -788,6 +1021,7 @@ function drawBoard(scrollTop=0){
     for(const item of batch){positions.push(item);y=item.y}
     previous=t
   }
+  placeControls(controls,ticks)
   $('heads').replaceChildren(...selected.map((id,i)=>{
     const head=el('div','')
     head.style.color=playerClass(id)[1]
@@ -877,7 +1111,7 @@ function drawCards(){
   }
   for(let i=lo;i<positions.length && positions[i].y<top+board.clientHeight+400;i++){
     const {c,col,y,gap}=positions[i]
-    const b=el('button','','cast'+(c.kind===1?' starting':c.kind>=2?' interrupt':''))
+    const b=el('button','','cast'+(c.kind===5?' inferred':c.kind===1?' starting':c.kind>=2?' interrupt':''))
     b.style.top=y+'px'
     b.style.left='calc('+(col*100/selected.length)+'% + 6px)'
     if(c.kind===4){
@@ -898,14 +1132,16 @@ function drawCards(){
     icon.style.background='linear-gradient(135deg,hsl('+hue+' 65% 49%),hsl('+(hue+48)+' 58% 21%))'
     registerIcon(icon,c.id)
     const body=el('span',''), name=el('b','')
-    if(c.target!=='—') name.append(targetName(c,true))
+    if(c.targets?.length>1) name.append(el('em','→ '+c.targets.length+' 人'))
+    else if(c.target!=='—') name.append(targetName(c,true))
     name.append(c.spell)
     const time=el('small',actions[c.kind]+' · '+elapsed(c.t)+delta(gap))
     if(c.targetDeath) time.prepend(el('strong','☠ 死亡','kill'))
     body.append(name,time)
     b.append(icon,body)
     const prefix=c.player+'　'+elapsed(c.t)+delta(gap)+'\n'+actions[c.kind]+' · '+c.spell+' #'+c.id+'\n'+(c.kind===3?'打斷者':'目標')+'　'
-    const extra=c.other?'\n'+(c.kind===3?'打斷技能':'被打斷的技能')+'　'+c.other:c.targetDeath?'\n目標死亡　'+elapsed(c.targetDeath):''
+    const extra=c.kind===5?(c.targets.length>1?'、'+c.targets.slice(1).map(t=>t.name).join('、'):'')+
+      '\n依控場效果 #'+c.effectId+' 的套用時間推定，未找到對應的成功施放紀錄。':c.other?'\n'+(c.kind===3?'打斷技能':'被打斷的技能')+'　'+c.other:c.targetDeath?'\n目標死亡　'+elapsed(c.targetDeath):''
     b.title=prefix+c.target+extra
     b.onclick=()=>{
       $('info').replaceChildren(prefix,targetName(c),extra)
@@ -913,7 +1149,7 @@ function drawCards(){
     }
     cards.push(b)
   }
-  $('track').replaceChildren(...cards)
+  $('cards').replaceChildren(...cards)
   pumpIcons()
 }
 $('board').onscroll=drawCards
@@ -923,9 +1159,9 @@ function selectMap(index){
   Array.from($('maps').children).forEach((b,i)=>b.classList.toggle('active',i===index))
   $('title').textContent=current.name
   $('period').textContent=clock(current.start)+' – '+clock(current.end).slice(6)+(current.id?'　·　ID '+current.id:'')
-  const players=new Map(current.casts.concat(current.deaths).map(c=>[c.guid,c.player]))
+  const players=new Map(current.casts.concat(current.deaths,current.inferred).map(c=>[c.guid,c.player]))
   $('summary').textContent=players.size+' 位玩家　·　'+fmt(current.casts.filter(c=>!c.kind).length)+' 次成功施放'
-  teams=identifyTeams(current.casts)
+  teams=identifyTeams(current.casts.concat(current.inferred))
   if(teams.size) $('summary').textContent+='　·　A隊 我方／B隊 對方'
   roster=Array.from(players).sort((a,b)=>(teams.get(a[0])||'Z').localeCompare(teams.get(b[0])||'Z') || a[1].localeCompare(b[1],'zh-TW'))
   const totals=new Map()
@@ -939,8 +1175,9 @@ function selectMap(index){
 function filter(){
   const guid=$('player').value, mode=+$('mode').value, q=$('search').value.trim().toLowerCase()
   let events=current.casts
-  if(comparing && mode===2) events=events.concat(current.interrupts,current.deaths).sort((a,b)=>a.t-b.t)
+  if(comparing && mode===2) events=events.concat(current.interrupts,current.deaths,current.inferred).sort((a,b)=>a.t-b.t)
   if(comparing && mode===4) events=current.deaths
+  if(comparing && mode===5) events=current.inferred
   filtered=events.filter(c=>(comparing?selected.includes(c.guid) && !hiddenSkill(c):!guid||c.guid===guid)&&(mode===2||c.kind===mode)&&(!q||c.spell.toLowerCase().includes(q)||c.id.includes(q)))
   $('count').textContent=fmt(filtered.length)+' 筆'
   const span=Math.max(1,current.end-current.start)
@@ -1010,10 +1247,12 @@ $('demo').onclick=()=>{
   for(const [i,map] of ['科特魔古神廟','雙子峰'].entries()){
     const base='12/29/2026 21:'+pad(10+i*10)+':'
     lines.push(base+'00.0000  MAP_CHANGE,'+[417,206][i]+',"'+map+'"')
+    const aura='Player-1-1,"玩家甲",0,0,Player-1-3,"玩家丙",0,0,853,"制裁之錘",0x2,DEBUFF'
+    lines.push(base+'06.1000  SPELL_AURA_APPLIED,'+aura,base+'11.1000  SPELL_AURA_REMOVED,'+aura)
     for(let j=0;j<16;j++){
       const k=(j+i)%3
       lines.push(base+pad(3+j*3)+'.0000  SPELL_CAST_'+(k===1?'START':'SUCCESS')+',Player-1-'+(k?2:1)+',"'+(k?'玩家乙':'玩家甲')+'",0,0,Creature-1,"訓練假人",0,0,'+(k?'133,"火球術"':'100,"衝鋒"')+',1')
-      if(j%2===0) lines.push(base+pad(4+j*3)+'.3850  SPELL_CAST_SUCCESS,Player-1-3,"玩家丙",0,0,Creature-1,"訓練假人",0,0,75,"自動射擊",1')
+      if(j%2===0 && j!==2) lines.push(base+pad(4+j*3)+'.3850  SPELL_CAST_SUCCESS,Player-1-3,"玩家丙",0,0,Creature-1,"訓練假人",0,0,75,"自動射擊",1')
     }
   }
   loadFile(new File([lines.join('\r\n')],'示範資料.txt'))
