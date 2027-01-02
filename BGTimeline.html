@@ -13,7 +13,7 @@
 *{box-sizing:border-box}
 :root{color-scheme:dark;--bg:#0b1019;--panel:#121b29;--line:#283649;--muted:#a0b0c7;--mint:#5ae2ce;--gold:#f5c379}
 body{margin:0;background:radial-gradient(ellipse at 75% 0,#14293c,transparent 55%),var(--bg);min-height:100vh;color:#ebf1fa;font:15px/1.6 "Segoe UI","Microsoft JhengHei",sans-serif}
-main{width:min(1360px,94%);margin:auto;padding:30px 0}
+main{width:min(1360px,94%);margin:auto;padding:8px 0 30px}
 header,.flex,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header,nav{justify-content:space-between}
 h1,h2,p{margin:0}
@@ -33,7 +33,13 @@ section,aside{background:var(--panel);border:1px solid var(--line);border-radius
 #drop p{margin:10px auto 26px;color:var(--muted)}
 #drop .flex{justify-content:center}
 body.drag #drop,body.drag section{border-color:var(--mint)}
-#status{margin:18px 0;overflow-wrap:anywhere;color:var(--muted)}
+header>.flex:first-child{flex:1 1 460px;min-width:0;flex-wrap:nowrap}
+header>.flex:first-child svg{flex:none}
+.heading{flex:1;min-width:0}
+.heading .flex{align-items:baseline;row-gap:0}
+#status{flex:1 1 180px;min-width:0;overflow-wrap:anywhere;color:var(--muted)}
+#status:empty{display:none}
+#layout{margin-top:8px}
 progress{width:100%;accent-color:var(--mint)}
 #layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;align-items:start}
 aside{padding:16px}
@@ -69,10 +75,10 @@ td small{margin-left:6px;font-size:12px}
 
 main{width:min(1800px,96%)}
 #layout{display:block}
-aside{padding:10px 16px;margin-bottom:14px}
-#maps{display:flex;margin-top:6px;max-height:none}
-#maps button{min-width:208px;margin:0}
-#maps small{white-space:nowrap}
+aside{padding:4px 16px;margin-bottom:14px;line-height:20px}
+#maps{display:flex;margin-top:2px;max-height:none}
+#maps button{min-width:208px;margin:0;padding-block:4px}
+#maps small{white-space:nowrap;margin-top:1px;line-height:17px}
 #view{color:var(--mint)}
 #picks{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
 .pick{display:inline-flex;align-items:center;font-size:13px;border:1px solid currentColor;border-radius:8px;background:#0c1522;cursor:grab;user-select:none}
@@ -166,18 +172,26 @@ dialog button{margin-top:12px}
 .replayHead,#transport{padding:14px 18px}
 .replayHead input{width:auto;height:auto;display:inline;margin:0;accent-color:var(--mint)}
 .ally{color:#66c6ff}.enemy{color:#ffffff}
-#positionHint{margin:0 18px 12px;color:var(--gold);font-size:14px}
-#arena{display:grid;grid-template-columns:minmax(175px,17%) minmax(0,1fr) minmax(175px,17%);border-block:1px solid var(--line);height:clamp(430px,62vh,840px)}
+#positionHint{margin:0 18px;justify-content:space-between;row-gap:4px;color:var(--gold);font-size:14px}
+#arena{display:grid;grid-template-columns:minmax(245px,20%) minmax(0,1fr) minmax(245px,20%);border-block:1px solid var(--line);height:clamp(430px,62vh,840px)}
 #field{position:relative;min-width:0;min-height:0;background:radial-gradient(ellipse at center,#152d3d,#091422)}
 #pitch{display:block;width:100%;height:100%;cursor:crosshair}
 #waiting{position:absolute;top:45%;width:100%;text-align:center;color:var(--muted);pointer-events:none}
-.squad{overflow:auto;padding:8px;background:#101a29;min-height:0}
+.squad{container-type:inline-size;overflow:auto;padding:8px;background:#101a29;min-height:0}
 .squad button{display:flex;gap:7px;align-items:center;width:100%;padding:7px 5px;border:1px solid transparent;background:none;text-align:left;font-size:14px}
 .playerToggle{display:flex;align-items:center;gap:4px}
 .playerToggle input{flex:none;width:16px;height:16px;margin:0;accent-color:var(--mint);cursor:pointer}
 .playerToggle button{min-width:0;flex:1}
 .playerToggle input:not(:checked)+button{opacity:.55}
-.squad b{font:13px Consolas,monospace;flex:none}
+.squadHead{display:flex;justify-content:space-between;position:sticky;top:-8px;background:#101a29;padding:5px 6px 6px 26px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted);z-index:1}
+.replayTarget{flex:none;width:clamp(88px,30cqi,110px);padding-left:6px;border-left:1px solid var(--line);font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.squadHead .replayTarget{font-size:12px}
+@container (max-width:230px){
+ .squad button{flex-wrap:wrap;row-gap:2px}
+ .squad .replayTarget{width:100%;border:0;text-align:right}
+ .squadHead{padding-left:2px;flex-wrap:wrap}
+}
+.squad b{font:13px Consolas,monospace;flex:none;min-width:2ch;text-align:right}
 .squad .replayPlayer{display:flex;flex:1;min-width:0;flex-wrap:wrap;align-items:center;column-gap:4px}
 .replayPlayer span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .replayPlayer small{font-weight:700}
@@ -187,7 +201,6 @@ dialog button{margin-top:12px}
 .squad button.isDead{background:#49171e}
 .squad button:hover,.squad button[aria-pressed=true]{border-color:#648a9f;background:#233849}
 #seek{flex:1;min-width:140px;height:20px;margin:0;padding:0;accent-color:var(--mint);cursor:pointer}
-#transport nav{margin-top:10px}
 #play{min-width:105px}
 @media(max-width:850px){
  #arena{grid-template-columns:1fr 1fr;grid-template-rows:48vh 160px;height:auto}
@@ -198,7 +211,7 @@ dialog button{margin-top:12px}
 </style>
 <main>
 <header>
-<div class="flex"><svg viewBox="0 0 40 40"><path d="M20 2 36 9v12Q34 31 20 38 6 31 4 21V9Z M9 20h6l3-8 4 15 3-7h6"/></svg><div><small class="accent">WORLD OF WARCRAFT</small><h1>戰場技能時間軸分析</h1></div></div>
+<div class="flex"><svg viewBox="0 0 40 40"><path d="M20 2 36 9v12Q34 31 20 38 6 31 4 21V9Z M9 20h6l3-8 4 15 3-7h6"/></svg><div class="heading"><small class="accent">WORLD OF WARCRAFT</small><div class="flex"><h1>戰場技能時間軸分析</h1><div id="status" role="status"></div></div></div></div>
 <div class="flex"><button type="button" id="showRules" aria-haspopup="dialog" aria-controls="rules"><span aria-hidden="true">ⓘ</span>顯示規則</button><label><input id="online" type="checkbox" checked> 從 Wowhead 載入技能圖示</label><button id="replace" hidden>選擇其他檔案</button></div>
 </header>
 <dialog id="rules" closedby="any" aria-labelledby="rulesTitle">
@@ -207,7 +220,7 @@ dialog button{margin-top:12px}
 <h3>適用範圍</h3>
 <p>本頁面主要用於分析戰場紀錄，尚未針對單排競技場的 6 回合賽制特別調整顯示方式。</p>
 <h3>戰場位置回放</h3>
-<p>座標圖北方朝上，不含地形。「自動放大」依目前可見玩家的位置調整視野，最多放大至 160%。選擇「全場」可固定顯示整場活動範圍。每場預設勾選雙方所有有位置紀錄的玩家，與時間軸分開設定。取消勾選可隱藏該玩家的圓點、名稱與軌跡。點擊名字可顯示並聚焦該玩家。玩家名稱與存活時的圓點底色代表職業，名稱連接線與移動軌跡以藍色表示 A 隊、白色表示 B 隊。圓點編號對應兩側名單，灰色問號代表隊伍未判定。名單顯示最近一次血量快照。玩家名稱旁的 [恐懼]、[昏迷] 等標記代表當下受到的控場，分類、顏色和起訖時間與時間軸一致。</p>
+<p>座標圖北方朝上，不含地形。「自動放大」依目前可見玩家的位置調整視野，最多放大至 160%。選擇「全場」可固定顯示整場活動範圍。每場預設勾選雙方所有有位置紀錄的玩家，與時間軸分開設定。取消勾選可隱藏該玩家的圓點、名稱與軌跡。點擊名字可顯示並聚焦該玩家。玩家名稱與存活時的圓點底色代表職業，名稱連接線與移動軌跡以藍色表示 A 隊、白色表示 B 隊。圓點編號對應兩側名單，灰色問號代表隊伍未判定。名單顯示最近一次血量快照。「最近施法目標」列出過去 5 秒內最後一次成功對玩家施法的對象，包含自己。這可能與當時選取的目標不同。滑鼠移至目標名稱可查看技能和時間。玩家名稱旁的 [恐懼]、[昏迷] 等標記代表當下受到的控場，分類、顏色和起訖時間與時間軸一致。</p>
 <p>位置僅在部分戰鬥事件發生時更新。相距 2 秒以內的短距離移動會平滑補間。超過 2 秒以「舊」標示並淡出，5 秒後隱藏圓點。尚無座標或座標已過期時顯示「未知」。沒有座標不代表玩家已離場或隱形。切換分頁會暫停回放，選擇其他場次會定位到第一筆座標。「跳至交戰」會移至第一次以對方玩家為目標的成功施法。</p>
 <p>「👻 隱形」表示紀錄出現潛行、隱形、影遁、偽裝或消失等效果。效果解除、被打破或玩家死亡時停止標示。缺少解除紀錄時，推估至下次對敵方玩家成功施法，最長 30 秒。隱形期間仍依實際座標更新圓點。</p>
 <p>深紅色 × 標出死亡前最後已知位置，不代表靈魂移動位置。死亡判定排除假死。優先以靈魂治療判定復活。缺少該事件時，以血量回到 50% 以上的快照推估，最長標記 35 秒。逾時僅停止標記，不代表已確認復活。</p>
@@ -234,7 +247,7 @@ dialog button{margin-top:12px}
 </div>
 </dialog>
 <input id="file" type="file" accept=".txt" hidden>
-<div id="status" role="status"></div><progress id="progress" max="100" hidden></progress>
+<progress id="progress" max="100" hidden></progress>
 <section id="drop">
 <svg viewBox="0 0 48 48"><path d="M8 30v10h32V30M24 33V6m-10 10L24 6l10 10"/></svg>
 <h2>匯入戰鬥紀錄</h2>
@@ -246,8 +259,8 @@ dialog button{margin-top:12px}
 <div id="layout" hidden>
 <aside><nav><b>地圖場次</b><small id="total"></small></nav><div id="maps"></div></aside>
 <nav id="tabs" aria-label="檢視模式">
-<button id="timeTab" aria-pressed="true" aria-controls="timePane">時間軸</button>
-<button id="mapTab" aria-pressed="false" aria-controls="replay">戰場位置</button>
+<button id="timeTab" aria-pressed="true" aria-controls="timePane">時間軸模式</button>
+<button id="mapTab" aria-pressed="false" aria-controls="replay">戰場位置模式</button>
 </nav>
 <section id="replay" hidden>
 <nav class="replayHead"><div><small id="replayPeriod"></small><h2 id="replayName"></h2></div>
@@ -259,17 +272,19 @@ dialog button{margin-top:12px}
 <label>視野 <select id="zoom"><option value="1.6" selected>自動放大</option><option value="1">全場</option></select></label></div></nav>
 <p id="noCoords" class="pad" hidden>這個場次沒有可用的位置資料。請選擇含進階戰鬥紀錄的檔案。</p>
 <div id="replayBody">
-<p id="positionHint">若隊友距離太遠，或敵方玩家正在潛行，地圖可能無法顯示其正確位置。</p>
-<div id="arena">
-<div id="allies" class="squad"></div>
-<div id="field"><canvas id="pitch" aria-label="玩家位置俯視圖"></canvas><div id="waiting" hidden>此刻沒有可用的位置紀錄</div></div>
-<div id="enemies" class="squad"></div>
+<div id="positionHint" class="flex">
+<span>若隊友距離太遠，或敵方玩家正在潛行，地圖可能無法顯示其正確位置。</span>
+<small id="focusInfo">點選名單或圓點可標示玩家，再點一次取消。</small><small>座標示意圖 · 超過 2 秒未更新會淡化，5 秒後隱藏。</small>
 </div>
 <div id="transport">
 <div class="flex"><button id="play" class="primary">▶ 播放</button><button id="rewind">−5 秒</button><button id="advance">+5 秒</button><button id="engage">跳至交戰</button>
 <time id="replayTime"></time><input id="seek" aria-label="回放時間" type="range" min="0" step="1" value="0">
 <select id="speed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option><option value="16">16×</option></select></div>
-<nav><small id="focusInfo">點選名單或圓點可標示玩家，再點一次取消。</small><small>座標示意圖 · 超過 2 秒未更新會淡化，5 秒後隱藏。</small></nav>
+</div>
+<div id="arena">
+<div id="allies" class="squad"></div>
+<div id="field"><canvas id="pitch" aria-label="玩家位置俯視圖"></canvas><div id="waiting" hidden>此刻沒有可用的位置紀錄</div></div>
+<div id="enemies" class="squad"></div>
 </div>
 </div>
 </section>
@@ -1431,8 +1446,17 @@ function prepareReplay(){
   $('replayPeriod').textContent=$('period').textContent
   $('seek').max=current.end-current.start
   $('seek').value=0
-  $('allies').replaceChildren()
-  $('enemies').replaceChildren()
+  for(const id of ['allies','enemies']){
+    const head=el('div','','squadHead')
+    head.append(el('span','玩家'),el('span','最近施法目標','replayTarget'))
+    $(id).replaceChildren(head)
+  }
+  const targetCasts=new Map()
+  for(const c of current.casts){
+    if(c.kind!==0 || !c.targetGuid?.startsWith('Player-') || !c.target || c.target==='—') continue
+    if(!targetCasts.has(c.guid)) targetCasts.set(c.guid,[])
+    targetCasts.get(c.guid).push(c)
+  }
   $('visibleCount').textContent=''
   $('replayBody').hidden=!current.tracks.length
   $('noCoords').hidden=!!current.tracks.length
@@ -1450,13 +1474,14 @@ function prepareReplay(){
     const number=++counters[team]
     const color=team==='A'?'#66c6ff':team==='B'?'#ffffff':'#bdc6ce'
     const row=el('button',''), status=el('small','未知','unknown')
-    const label=el('span',name.split('-')[0]), code=el('b',team+pad(number))
+    const label=el('span',name.split('-')[0]), code=el('b',team==='?'?'?'+number:String(number))
     code.style.color=color
     label.style.color=playerClass(guid)[1]
     const identity=el('span','','replayPlayer')
     identity.append(label)
     const controls=current.controls.filter(a=>a.guid===guid)
-    row.append(code,identity,status)
+    const target=el('span','—','replayTarget')
+    row.append(code,identity,status,target)
     row.title=name+' · '+playerClass(guid)[0]
     const toggle=el('div','','playerToggle'), box=el('input','')
     box.type='checkbox'
@@ -1470,7 +1495,7 @@ function prepareReplay(){
     row.onclick=()=>{box.checked=true;focusPlayer(guid)}
     toggle.append(box,row)
     $(team==='B'?'enemies':'allies').append(toggle)
-    return {guid,name,points,number,team,color,row,status,label,box,identity,controls,controlKey:'',stealth:stealthWindows(guid),deaths:deathWindows(guid,points)}
+    return {guid,name,points,number,team,color,row,status,label,box,identity,controls,target,casts:targetCasts.get(guid)||[],controlKey:'',stealth:stealthWindows(guid),deaths:deathWindows(guid,points)}
   })
   extent={x:(left+right)/2,y:(top+bottom)/2,w:Math.max(30,right-left),h:Math.max(30,bottom-top)}
   if(replayTracks.length) cursor=Math.max(0,Math.min(...replayTracks.map(p=>p.points[0])))
@@ -1500,6 +1525,26 @@ function locate(points,ms){
     }
   }
   return {x,y,hp,age,alpha:age<=2000?1:(5000-age)/3000}
+}
+function updateReplayTarget(p,time){
+  // 成功施法依時間排序，跳轉或倒播時也只取播放時間以前的目標。
+  let lo=0,hi=p.casts.length
+  while(lo<hi){
+    const mid=(lo+hi)>>1
+    if(p.casts[mid].t<=time) lo=mid+1
+    else hi=mid
+  }
+  const cast=p.casts[lo-1]
+  const recent=p.box.checked && !p.death && cast && time-cast.t<5000 &&
+    !p.deaths.some(d=>d.start>=cast.t-current.start && d.start<=time-current.start)
+  const c=recent?cast:null
+  const color=c?playerClass(c.targetGuid)[1]:''
+  if(p.lastTarget===c && p.targetColor===color) return
+  p.lastTarget=c
+  p.targetColor=color
+  p.target.textContent=c?'→ '+(c.targetGuid===p.guid?'自己':c.target.split('-')[0]):'—'
+  p.target.style.color=color
+  p.target.title=c?c.target+' · '+c.spell+' · '+elapsed(c.t):''
 }
 function updateReplayControls(p,time){
   const types=[]
@@ -1573,6 +1618,7 @@ function drawReplay(){
   for(const [index,p] of replayTracks.entries()){
     const pos=snapshots[index]
     updateReplayControls(p,current.start+ms)
+    updateReplayTarget(p,current.start+ms)
     p.row.classList.toggle('isDead',p.box.checked && !!p.death)
     const stealth=p.stealth.some(s=>cursor>=s.start && cursor<s.end)
     const status=!p.box.checked?'隱藏':p.death?'死亡中':stealth?'👻 隱形':
