@@ -197,6 +197,8 @@ dialog button{margin-top:12px}
 .replayPlayer small{font-weight:700}
 .squad small{font-size:12px;flex:none}
 .squad small.unknown{color:#66c6ff}
+.squad small.lowHP{color:#ffda61}
+.squad small.criticalHP{color:#ff5555}
 .deadKey,.squad button.isDead small{background:#8c1414;color:white;padding:1px 6px;border-radius:5px;font-size:12px}
 .squad button.isDead{background:#49171e}
 .squad button:hover,.squad button[aria-pressed=true]{border-color:#648a9f;background:#233849}
@@ -1623,10 +1625,10 @@ function drawReplay(){
     const stealth=p.stealth.some(s=>cursor>=s.start && cursor<s.end)
     const status=!p.box.checked?'隱藏':p.death?'死亡中':stealth?'👻 隱形':
       !pos?'未知':pos.age>2000?'舊':pos.hp===0?'0%':Math.ceil(pos.hp*100)+'%'
-    if(p.status.textContent!==status){
-      p.status.textContent=status
-      p.status.className=status==='未知'?'unknown':''
-    }
+    const statusClass=status==='未知'?'unknown':!status.endsWith('%')?'':
+      pos.hp<0.2?'criticalHP':pos.hp<0.5?'lowHP':''
+    if(p.status.textContent!==status) p.status.textContent=status
+    if(p.status.className!==statusClass) p.status.className=statusClass
     if(p.guid===focusId) info=p.name+' · '+(pos?'上次更新於 '+(pos.age/1000).toFixed(1)+' 秒前 · '+status:status+' · 目前沒有位置紀錄')
     if(p.guid===focusId && p.death) info=p.name+' · 死亡於 '+elapsed(current.start+p.death.start)+(p.death.estimated?' · 復活時間未確認':'')
     if(!pos) continue
