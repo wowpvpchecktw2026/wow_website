@@ -207,7 +207,7 @@ dialog button{margin-top:12px}
 <h3>適用範圍</h3>
 <p>本頁面主要用於分析戰場紀錄，尚未針對單排競技場的 6 回合賽制特別調整顯示方式。</p>
 <h3>戰場位置回放</h3>
-<p>座標圖北方朝上，不含地形。「自動放大」依目前可見玩家的位置調整視野，最多放大至 160%。選擇「全場」可固定顯示整場活動範圍。每場預設勾選雙方所有有位置紀錄的玩家，與時間軸分開設定。取消勾選可隱藏該玩家的圓點、名稱與軌跡。點擊名字可顯示並聚焦該玩家。玩家名稱、專精圖示外框與一般圓點底色代表職業，名稱連接線與移動軌跡以藍色表示 A 隊、白色表示 B 隊。圓點編號對應兩側名單，灰色問號代表隊伍未判定。名單顯示最近一次血量快照。「最近施法目標」列出過去 5 秒內最後一次成功對玩家施法的對象，包含自己。這可能與當時選取的目標不同。滑鼠移至目標名稱可查看技能和時間。玩家名稱旁的 [恐懼]、[昏迷] 等標記代表當下受到的控場，分類、顏色和起訖時間與時間軸一致。</p>
+<p>座標圖北方朝上，不含地形。在地圖上向上滾動滑鼠滾輪，以游標位置為中心放大，向下滾動縮小（100%～400%）。點選「重設視野」或切換場次可回到全場。每場預設勾選雙方所有有位置紀錄的玩家，與時間軸分開設定。取消勾選可隱藏該玩家的圓點、名稱與軌跡。點擊名字可顯示並聚焦該玩家。玩家名稱、專精圖示外框與一般圓點底色代表職業，名稱連接線與移動軌跡以藍色表示 A 隊、白色表示 B 隊。圓點編號對應兩側名單，灰色問號代表隊伍未判定。名單顯示最近一次血量快照。「最近施法目標」列出過去 5 秒內最後一次成功對玩家施法的對象，包含自己。這可能與當時選取的目標不同。滑鼠移至目標名稱可查看技能和時間。玩家名稱旁的 [恐懼]、[昏迷] 等標記代表當下受到的控場，分類、顏色和起訖時間與時間軸一致。</p>
 <p>專精依當場玩家本人成功施放的代表技能推估，至少需 2 次且只符合一種專精。將滑鼠移至名單上的玩家可查看依據。結果可能有誤，技能不足、專精衝突、關閉圖示或圖片無法載入時，顯示職業色編號圓點。專精圖示僅以圖示檔名向 Wowhead 查詢。</p>
 <p>位置僅在部分戰鬥事件發生時更新。相距 2 秒以內的短距離移動會平滑補間。超過 2 秒以「舊」標示並淡出，5 秒後隱藏圓點。尚無座標或座標已過期時顯示「未知」。沒有座標不代表玩家已離場或隱形。切換分頁會暫停回放，選擇其他場次會定位到第一筆座標。「跳至交戰」會移至第一次以對方玩家為目標的成功施法。</p>
 <p>「👻 隱形」表示紀錄出現潛行、隱形、影遁、偽裝或消失等效果。效果解除、被打破或玩家死亡時停止標示。缺少解除紀錄時，推估至下次對敵方玩家成功施法，最長 30 秒。隱形期間仍依實際座標更新圓點。</p>
@@ -258,7 +258,7 @@ dialog button{margin-top:12px}
 <label><input type="checkbox" id="mapSpecs" checked> 專精圖示</label>
 <label><input type="checkbox" id="mapNames" checked> 名稱</label>
 <label><input type="checkbox" id="trails" checked> 移動軌跡</label>
-<label>視野 <select id="zoom"><option value="1.6" selected>自動放大</option><option value="1">全場</option></select></label></div></nav>
+<small>滾輪縮放 <span id="zoomLevel">100%</span></small><button id="resetZoom">重設視野</button></div></nav>
 <p id="noCoords" class="pad" hidden>這個場次沒有可用的位置資料。請選擇含進階戰鬥紀錄的檔案。</p>
 <div id="replayBody">
 <div id="positionHint" class="flex">
@@ -1446,7 +1446,7 @@ function setReplaySpec(p){
   p.spec=spec && spec.hits.reduce((sum,h)=>sum+h.count,0)>=2?spec:null
   p.row.title=p.name+' · '+job+(p.spec?' · 推估專精：'+p.spec.name+'（'+p.spec.hits.map(h=>h.spell).join('、')+'）':' · 專精未判定')
 }
-const specImages=new Map(), specRadius=11
+const specImages=new Map(), specRadius=14
 function replayIcon(spec){
   if(!spec || !$('mapSpecs').checked || !$('online').checked) return null
   if(!specImages.has(spec.icon)){
@@ -1487,6 +1487,7 @@ function prepareReplay(){
     targetCasts.get(c.guid).push(c)
   }
   $('visibleCount').textContent=''
+  $('zoomLevel').textContent='100%'
   $('replayBody').hidden=!current.tracks.length
   $('noCoords').hidden=!!current.tracks.length
   let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity
@@ -1527,7 +1528,7 @@ function prepareReplay(){
     setReplaySpec(player)
     return player
   })
-  extent={x:(left+right)/2,y:(top+bottom)/2,w:Math.max(30,right-left),h:Math.max(30,bottom-top)}
+  extent={zoom:1,dx:0,dy:0,x:(left+right)/2,y:(top+bottom)/2,w:Math.max(30,right-left),h:Math.max(30,bottom-top)}
   if(replayTracks.length) cursor=Math.max(0,Math.min(...replayTracks.map(p=>p.points[0])))
   const opening=current.casts.find(c=>c.kind===0 && teams.has(c.guid) && teams.has(c.targetGuid) && teams.get(c.guid)!==teams.get(c.targetGuid))
   $('engage').disabled=!opening
@@ -1606,7 +1607,7 @@ function drawReplay(){
   const ctx=canvas.getContext('2d')
   ctx.setTransform(dpr,0,0,dpr,0,0)
   ctx.clearRect(0,0,w,h)
-  // 固定地圖中心，以目前最外側的玩家限制放大倍率，避免裁掉邊緣玩家。
+  // 全場比例固定，以畫布寬高的比例保存手動縮放的偏移量。
   const availableW=Math.max(1,w-40), availableH=Math.max(1,h-56)
   const fullScale=Math.min(availableW/extent.w,availableH/extent.h)
   const snapshots=replayTracks.map(p=>{
@@ -1614,26 +1615,14 @@ function drawReplay(){
     p.death=p.deaths.find(d=>cursor>=d.start && cursor<d.end)
     return p.death?p.death.position:locate(p.points,Math.floor(cursor))
   })
-  let target=Number($('zoom').value)||1.6
-  if(target>1){
-    for(const pos of snapshots){
-      if(!pos) continue
-      target=Math.min(target,availableW/(2*Math.abs(pos.x-extent.x)*fullScale),
-        availableH/(2*Math.abs(pos.y-extent.y)*fullScale))
-    }
-  }
-  // 需要擴大視野時立即縮回，播放中逐步放大，減少位置快照中斷造成的跳動。
-  const now=performance.now()
-  const elapsedMs=Math.max(0,now-(extent.lastDraw??now))
-  extent.lastDraw=now
-  extent.zoom=frame && extent.zoom?Math.min(target,extent.zoom+elapsedMs/1800):target
   const scale=fullScale*extent.zoom
-  const px=x=>w/2+(x-extent.x)*scale, py=y=>h/2+(y-extent.y)*scale
+  const cx=w*(0.5+extent.dx), cy=h*(0.5+extent.dy)
+  const px=x=>cx+(x-extent.x)*scale, py=y=>cy+(y-extent.y)*scale
   const step=scale*([10,25,50,100,200,500].find(n=>n*scale>=45)||1000)
   ctx.strokeStyle='#87bfd51a'
   ctx.beginPath()
-  for(let x=w/2%step;x<w;x+=step){ctx.moveTo(x,0);ctx.lineTo(x,h)}
-  for(let y=h/2%step;y<h;y+=step){ctx.moveTo(0,y);ctx.lineTo(w,y)}
+  for(let x=cx%step;x<w;x+=step){ctx.moveTo(x,0);ctx.lineTo(x,h)}
+  for(let y=cy%step;y<h;y+=step){ctx.moveTo(0,y);ctx.lineTo(w,y)}
   ctx.stroke()
   ctx.textAlign='center'
   ctx.textBaseline='middle'
@@ -1661,6 +1650,7 @@ function drawReplay(){
     if(p.guid===focusId && p.death) info=p.name+' · 死亡於 '+elapsed(current.start+p.death.start)+(p.death.estimated?' · 復活時間未確認':'')
     if(!pos) continue
     const x=px(pos.x),y=py(pos.y)
+    if(x<0 || x>w || y<0 || y>h) continue
     markers.push({p,x,y,pos})
     if(!$('trails').checked || !pos.hp || (focusId && p.guid!==focusId)) continue
     ctx.beginPath()
@@ -1681,7 +1671,8 @@ function drawReplay(){
   $('focusInfo').textContent=info
   const count=replayTracks.filter(p=>p.box.checked).length
   $('visibleCount').textContent='已勾選 '+count+' / '+replayTracks.length+' 人 · 顯示 '+markers.length+' 人'
-  if(!markers.length) $('waiting').textContent=count?'此刻沒有可用的位置紀錄':'請勾選要顯示的玩家'
+  if(!markers.length) $('waiting').textContent=!count?'請勾選要顯示的玩家':
+    snapshots.some(Boolean)?'玩家在視野外，請縮小地圖或重設視野':'此刻沒有可用的位置紀錄'
   $('waiting').hidden=!!markers.length
   markers.sort((a,b)=>Number(a.p.guid===focusId)-Number(b.p.guid===focusId))
   const occupied=markers.map(m=>{
@@ -1747,6 +1738,27 @@ function drawReplay(){
   ctx.globalAlpha=1
   ctx.lineWidth=1
 }
+function setReplayZoom(zoom,x=0,y=0){
+  if(!replayOpen || !replayTracks.length) return
+  const next=Math.max(1,Math.min(4,zoom))
+  const ratio=next/extent.zoom, limit=(next-1)/2
+  // 保持游標下的座標不動，縮小至全場邊界時限制偏移。
+  const shift=(offset,anchor)=>Math.max(-limit,Math.min(limit,offset*ratio+anchor*(1-ratio)))
+  extent.dx=shift(extent.dx,x)
+  extent.dy=shift(extent.dy,y)
+  extent.zoom=next
+  $('zoomLevel').textContent=Math.round(next*100)+'%'
+  drawReplay()
+}
+$('pitch').addEventListener('wheel',e=>{
+  if(!replayOpen || !replayTracks.length || e.ctrlKey || e.metaKey || !e.deltaY) return
+  e.preventDefault()
+  const canvas=$('pitch')
+  const unit=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1
+  const delta=Math.max(-120,Math.min(120,e.deltaY*unit))
+  setReplayZoom(extent.zoom*Math.exp(-delta*0.002),e.offsetX/canvas.clientWidth-0.5,e.offsetY/canvas.clientHeight-0.5)
+},{passive:false})
+$('resetZoom').onclick=()=>setReplayZoom(1)
 $('pitch').onclick=e=>{
   const hit=markers.slice().reverse().find(m=>Math.hypot(e.offsetX-m.x,e.offsetY-m.y)<=14)
   focusPlayer(hit?.p.guid||'')
@@ -1781,14 +1793,14 @@ $('hideAll').onclick=()=>{
   for(const p of replayTracks) p.box.checked=false
   focusPlayer('')
 }
-$('mapSpecs').onchange=$('zoom').onchange=$('mapNames').onchange=$('trails').onchange=drawReplay
+$('mapSpecs').onchange=$('mapNames').onchange=$('trails').onchange=drawReplay
 window.addEventListener('resize',drawReplay)
 document.addEventListener('visibilitychange',()=>{if(document.hidden) stopReplay()})
 function selectMap(index){
   current=groups[index]
   Array.from($('maps').children).forEach((b,i)=>b.classList.toggle('active',i===index))
   $('title').textContent=current.name
-  $('period').textContent=clock(current.start)+' – '+clock(current.end).slice(6)+(current.id?'　·　ID '+current.id:'')
+  $('period').textContent=clock(current.start)+' – '+clock(current.end).slice(6)
   const players=new Map(current.casts.concat(current.deaths,current.inferred).map(c=>[c.guid,c.player]))
   teams=identifyTeams(current.casts.concat(current.inferred))
   roster=Array.from(players).sort((a,b)=>(teams.get(a[0])||'Z').localeCompare(teams.get(b[0])||'Z') || a[1].localeCompare(b[1],'zh-TW'))
