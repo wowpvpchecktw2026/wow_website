@@ -215,7 +215,7 @@ dialog button{margin-top:12px}
 <main>
 <header>
 <div class="flex"><svg viewBox="0 0 40 40"><path d="M20 2 36 9v12Q34 31 20 38 6 31 4 21V9Z M9 20h6l3-8 4 15 3-7h6"/></svg><div class="heading"><small class="accent">WORLD OF WARCRAFT</small><div class="flex"><h1>戰場技能時間軸分析</h1><div id="status" role="status"></div></div></div></div>
-<div class="flex"><button type="button" id="showRules" aria-haspopup="dialog" aria-controls="rules"><span aria-hidden="true">ⓘ</span>顯示規則</button><label><input id="online" type="checkbox" checked> 從 Wowhead 載入技能圖示</label><button id="replace" hidden>選擇其他檔案</button></div>
+<div class="flex"><button type="button" id="showRules" aria-haspopup="dialog" aria-controls="rules"><span aria-hidden="true">ⓘ</span>顯示規則</button><label><input id="online" type="checkbox" checked> 從 Wowhead 載入技能及專精圖示</label><button id="replace" hidden>選擇其他檔案</button></div>
 </header>
 <dialog id="rules" closedby="any" aria-labelledby="rulesTitle">
 <nav><h2 id="rulesTitle">顯示規則</h2><form method="dialog"><button>關閉</button></form></nav>
@@ -223,7 +223,8 @@ dialog button{margin-top:12px}
 <h3>適用範圍</h3>
 <p>本頁面主要用於分析戰場紀錄，尚未針對單排競技場的 6 回合賽制特別調整顯示方式。</p>
 <h3>戰場位置回放</h3>
-<p>座標圖北方朝上，不含地形。「自動放大」依目前可見玩家的位置調整視野，最多放大至 160%。選擇「全場」可固定顯示整場活動範圍。每場預設勾選雙方所有有位置紀錄的玩家，與時間軸分開設定。取消勾選可隱藏該玩家的圓點、名稱與軌跡。點擊名字可顯示並聚焦該玩家。玩家名稱與存活時的圓點底色代表職業，名稱連接線與移動軌跡以藍色表示 A 隊、白色表示 B 隊。圓點編號對應兩側名單，灰色問號代表隊伍未判定。名單顯示最近一次血量快照。「最近施法目標」列出過去 5 秒內最後一次成功對玩家施法的對象，包含自己。這可能與當時選取的目標不同。滑鼠移至目標名稱可查看技能和時間。玩家名稱旁的 [恐懼]、[昏迷] 等標記代表當下受到的控場，分類、顏色和起訖時間與時間軸一致。</p>
+<p>座標圖北方朝上，不含地形。「自動放大」依目前可見玩家的位置調整視野，最多放大至 160%。選擇「全場」可固定顯示整場活動範圍。每場預設勾選雙方所有有位置紀錄的玩家，與時間軸分開設定。取消勾選可隱藏該玩家的圓點、名稱與軌跡。點擊名字可顯示並聚焦該玩家。玩家名稱、專精圖示外框與一般圓點底色代表職業，名稱連接線與移動軌跡以藍色表示 A 隊、白色表示 B 隊。圓點編號對應兩側名單，灰色問號代表隊伍未判定。名單顯示最近一次血量快照。「最近施法目標」列出過去 5 秒內最後一次成功對玩家施法的對象，包含自己。這可能與當時選取的目標不同。滑鼠移至目標名稱可查看技能和時間。玩家名稱旁的 [恐懼]、[昏迷] 等標記代表當下受到的控場，分類、顏色和起訖時間與時間軸一致。</p>
+<p>專精依當場玩家本人成功施放的代表技能推估，至少需 2 次且只符合一種專精。將滑鼠移至名單上的玩家可查看依據。結果可能有誤，技能不足、專精衝突、關閉圖示或圖片無法載入時，顯示職業色編號圓點。專精圖示僅以圖示檔名向 Wowhead 查詢。</p>
 <p>位置僅在部分戰鬥事件發生時更新。相距 2 秒以內的短距離移動會平滑補間。超過 2 秒以「舊」標示並淡出，5 秒後隱藏圓點。尚無座標或座標已過期時顯示「未知」。沒有座標不代表玩家已離場或隱形。切換分頁會暫停回放，選擇其他場次會定位到第一筆座標。「跳至交戰」會移至第一次以對方玩家為目標的成功施法。</p>
 <p>「👻 隱形」表示紀錄出現潛行、隱形、影遁、偽裝或消失等效果。效果解除、被打破或玩家死亡時停止標示。缺少解除紀錄時，推估至下次對敵方玩家成功施法，最長 30 秒。隱形期間仍依實際座標更新圓點。</p>
 <p>深紅色 × 標出死亡前最後已知位置，不代表靈魂移動位置。死亡判定排除假死。優先以靈魂治療判定復活。缺少該事件時，以血量回到 50% 以上的快照推估，最長標記 35 秒。逾時僅停止標記，不代表已確認復活。</p>
@@ -270,6 +271,7 @@ dialog button{margin-top:12px}
 <div class="flex"><span class="ally">A 隊</span><span class="enemy">B 隊</span><span class="deadKey">× 死亡中</span><small id="visibleCount"></small>
 <button id="showAll">全部勾選</button>
 <button id="hideAll">全部取消</button>
+<label><input type="checkbox" id="mapSpecs" checked> 專精圖示</label>
 <label><input type="checkbox" id="mapNames" checked> 名稱</label>
 <label><input type="checkbox" id="trails" checked> 移動軌跡</label>
 <label>視野 <select id="zoom"><option value="1.6" selected>自動放大</option><option value="1">全場</option></select></label></div></nav>
@@ -786,6 +788,62 @@ const classes=[
   ['聖騎士','#F48CBA',[465,633,642,853,1022,1044,6940,19750,20271,20473,24275,26573,31884,32223,53385,53563,82326,85673,96231,115750,156322,184575,190784,198137,204018,204019,210256,213644,255937,343527,375576,383328]],
   ['牧師','#FFFFFF',[17,527,528,585,586,589,605,1706,2050,2061,8092,8122,10060,14914,19236,21562,32375,32379,33076,33206,47540,47788,64843,64844,73325,88625,121536,132157,186263,194509,200183,200829,215769,232698,355897,355898]]
 ]
+// 以本場本人成功施放的專精代表技能辨識。共通技能與寵物事件不列入。
+const specRules={
+  '死亡騎士':[
+    ['血魄','spell_deathknight_bloodpresence',[206930,50842,195182,55233]],
+    ['冰霜','spell_deathknight_frostpresence',[49020,49143,49184,51271,279302]],
+    ['穢邪','spell_deathknight_unholypresence',[55090,77575,85948,63560,207317]]],
+  '德魯伊':[
+    ['平衡','spell_nature_starfall',[191034,78674,102560,202770]],
+    ['野性戰鬥','ability_druid_catform',[5217,106951,202028,285381,102543,274837]],
+    // 其他專精切換熊形態也能使用割碎與鋼鐵毛皮，不能據此判定守護者。
+    ['守護者','ability_racial_bearform',[50334,80313,102558,6807]],
+    ['恢復','spell_nature_healingtouch',[33763,48438,740,102342,145205]]],
+  '戰士':[
+    ['武器','ability_warrior_savageblow',[12294,167105,260708,262161]],
+    ['狂怒','ability_warrior_innerrage',[184367,23881,85288,335096,335097]],
+    ['防護','ability_warrior_defensivestance',[6572,12975,1160,871]]],
+  '盜賊':[
+    ['刺殺','ability_rogue_deadlybrew',[1329,32645,360194,385627]],
+    ['暴徒','inv_sword_30',[193315,193316,199804,315341,13750]],
+    ['敏銳','ability_stealth',[185438,121471,197835,280719,53]]],
+  '獵人':[
+    ['野獸控制','ability_hunter_bestialdiscipline',[217200,19574,193455]],
+    ['射擊','ability_hunter_focusedaim',[19434,257044,288613]],
+    ['生存','ability_hunter_camouflage',[186270,259495,259387,360952]]],
+  '喚能師':[
+    ['破滅','classicon_evoker_devastation',[359073,375087,357211]],
+    ['護存','classicon_evoker_preservation',[364343,355936,366155,363534,357170]],
+    ['增強','classicon_evoker_augmentation',[395152,395160,409311,403631]]],
+  '武僧':[
+    ['釀酒','spell_monk_brewmaster_spec',[121253,119582,322507,115203]],
+    ['御風','spell_monk_windwalker_spec',[113656,101545,137639,152175]],
+    ['織霧','spell_monk_mistweaver_spec',[115151,124682,191837,115310]]],
+  '法師':[
+    ['秘法','spell_holy_magicalsentry',[30451,44425,5143,153626,365350]],
+    ['火焰','spell_fire_firebolt02',[11366,190319,108853,257541]],
+    ['冰霜','spell_frost_frostbolt02',[30455,44614,84714,12472,199786]]],
+  '薩滿':[
+    ['元素','spell_nature_lightning',[8042,61882,191634,210714]],
+    ['增強','spell_shaman_improvedstormstrike',[17364,60103,187874,115356]],
+    ['恢復','spell_nature_magicimmunity',[61295,98008,108280,77472]]],
+  '術士':[
+    ['痛苦','spell_shadow_deathcoil',[980,27243,48181,198590,1259790,316099]],
+    ['惡魔學識','spell_shadow_metamorphosis',[105174,104316,265187,264178]],
+    ['毀滅','spell_shadow_rainoffire',[116858,17962,5740,196447]]],
+  '惡魔獵人':[
+    ['災虐','ability_demonhunter_specdps',[198013,162794,201427,188499,210152]],
+    ['復仇','ability_demonhunter_spectank',[228477,203782,263642,204021]]],
+  '聖騎士':[
+    ['神聖','spell_holy_holybolt',[20473,85222,53563,31821]],
+    ['防護','ability_paladin_shieldofthetemplar',[31935,31850,86659,204019]],
+    ['懲戒','spell_holy_auraoflight',[184575,383328,85256,53385,255937]]],
+  '牧師':[
+    ['戒律','spell_holy_powerwordshield',[47540,194509,33206,62618]],
+    ['神聖','spell_holy_guardianspirit',[2050,34861,64843,64844,47788,88625]],
+    ['暗影','spell_shadow_shadowwordpain',[34914,228260,335467,15407,232698]]]
+}
 const spellClass=new Map()
 classes.forEach(([,,ids],i)=>ids.forEach(id=>spellClass.set(id,i)))
 const guesses=new Map(), overrides=new Map()
@@ -871,7 +929,7 @@ $('editJobs').onclick=()=>{
       const track=replayTracks.find(p=>p.guid===id)
       if(track){
         track.label.style.color=playerClass(id)[1]
-        track.row.title=name+' · '+playerClass(id)[0]
+        setReplaySpec(track)
       }
       selected=selected.filter(hasClass)
       updateRoster()
@@ -1309,7 +1367,12 @@ function pumpIcons(){
   }
 }
 $('online').onchange=()=>{retryAfter.clear();if(!$('online').checked) for(const controller of activeIcons.values()) controller.abort()
-  pumpIcons()}
+  if($('online').checked){
+    for(const [key,img] of specImages) if(!img) specImages.delete(key)
+  }
+  pumpIcons()
+  drawReplay()
+}
 function drawCards(){
   iconSlots=new Map()
   const board=$('board'), top=board.scrollTop, cards=[]
@@ -1440,6 +1503,33 @@ function stealthWindows(guid){
   }
   return windows
 }
+function setReplaySpec(p){
+  const job=playerClass(p.guid)[0]
+  const matches=[]
+  for(const [name,icon,ids] of specRules[job]||[]){
+    const hits=ids.map(id=>p.spells.get(id)).filter(Boolean)
+    if(hits.length) matches.push({name,icon,hits})
+  }
+  // 若本場出現不同專精的代表技能或僅有一次施法，保留編號。
+  const spec=matches.length===1?matches[0]:null
+  p.spec=spec && spec.hits.reduce((sum,h)=>sum+h.count,0)>=2?spec:null
+  p.row.title=p.name+' · '+job+(p.spec?' · 推估專精：'+p.spec.name+'（'+p.spec.hits.map(h=>h.spell).join('、')+'）':' · 專精未判定')
+}
+const specImages=new Map(), specRadius=11
+function replayIcon(spec){
+  if(!spec || !$('mapSpecs').checked || !$('online').checked) return null
+  if(!specImages.has(spec.icon)){
+    const image=new Image()
+    specImages.set(spec.icon,image)
+    image.referrerPolicy='no-referrer'
+    image.crossOrigin='anonymous'
+    image.onload=()=>drawReplay()
+    image.onerror=()=>specImages.set(spec.icon,null)
+    image.src='https://wow.zamimg.com/images/wow/icons/medium/'+spec.icon+'.jpg'
+  }
+  const img=specImages.get(spec.icon)
+  return img?.complete && img.naturalWidth?img:null
+}
 function prepareReplay(){
   stopReplay()
   cursor=0
@@ -1454,9 +1544,14 @@ function prepareReplay(){
     head.append(el('span','玩家'),el('span','最近施法目標','replayTarget'))
     $(id).replaceChildren(head)
   }
-  const targetCasts=new Map()
+  const targetCasts=new Map(), spellsByPlayer=new Map()
   for(const c of current.casts){
-    if(c.kind!==0 || !c.targetGuid?.startsWith('Player-') || !c.target || c.target==='—') continue
+    if(c.kind!==0) continue
+    if(!spellsByPlayer.has(c.guid)) spellsByPlayer.set(c.guid,new Map())
+    const spells=spellsByPlayer.get(c.guid), id=Number(c.id)
+    if(!spells.has(id)) spells.set(id,{spell:c.spell,count:0})
+    spells.get(id).count++
+    if(!c.targetGuid?.startsWith('Player-') || !c.target || c.target==='—') continue
     if(!targetCasts.has(c.guid)) targetCasts.set(c.guid,[])
     targetCasts.get(c.guid).push(c)
   }
@@ -1485,7 +1580,6 @@ function prepareReplay(){
     const controls=current.controls.filter(a=>a.guid===guid)
     const target=el('span','—','replayTarget')
     row.append(code,identity,status,target)
-    row.title=name+' · '+playerClass(guid)[0]
     const toggle=el('div','','playerToggle'), box=el('input','')
     box.type='checkbox'
     box.checked=true
@@ -1498,7 +1592,9 @@ function prepareReplay(){
     row.onclick=()=>{box.checked=true;focusPlayer(guid)}
     toggle.append(box,row)
     $(team==='B'?'enemies':'allies').append(toggle)
-    return {guid,name,points,number,team,color,row,status,label,box,identity,controls,target,casts:targetCasts.get(guid)||[],controlKey:'',stealth:stealthWindows(guid),deaths:deathWindows(guid,points)}
+    const player={guid,name,points,number,team,color,row,spells:spellsByPlayer.get(guid)||new Map(),status,label,box,identity,controls,target,casts:targetCasts.get(guid)||[],controlKey:'',stealth:stealthWindows(guid),deaths:deathWindows(guid,points)}
+    setReplaySpec(player)
+    return player
   })
   extent={x:(left+right)/2,y:(top+bottom)/2,w:Math.max(30,right-left),h:Math.max(30,bottom-top)}
   if(replayTracks.length) cursor=Math.max(0,Math.min(...replayTracks.map(p=>p.points[0])))
@@ -1657,22 +1753,37 @@ function drawReplay(){
   if(!markers.length) $('waiting').textContent=count?'此刻沒有可用的位置紀錄':'請勾選要顯示的玩家'
   $('waiting').hidden=!!markers.length
   markers.sort((a,b)=>Number(a.p.guid===focusId)-Number(b.p.guid===focusId))
-  const occupied=markers.map(({x,y})=>[x-10,y-10,x+10,y+10])
-  for(const {p,x,y,pos} of markers){
+  const occupied=markers.map(m=>{
+    m.icon=m.pos.hp?replayIcon(m.p.spec):null
+    const r=m.icon?specRadius+1:10
+    return [m.x-r,m.y-r,m.x+r,m.y+r]
+  })
+  for(const {p,x,y,pos,icon} of markers){
     const focused=p.guid===focusId
     ctx.globalAlpha=pos.alpha*(focusId&&!focused?0.45:1)
     ctx.beginPath()
-    ctx.arc(x,y,focused?12:9,0,Math.PI*2)
+    const radius=icon?specRadius:focused?12:9
+    ctx.arc(x,y,radius,0,Math.PI*2)
     const fill=playerClass(p.guid)[1]
     ctx.fillStyle=pos.dead?'#8c1414':pos.hp?fill:'#515865'
     ctx.fill()
+    if(icon){
+      ctx.save()
+      ctx.beginPath()
+      const inner=radius-1.5
+      ctx.arc(x,y,inner,0,Math.PI*2)
+      ctx.clip()
+      ctx.drawImage(icon,x-inner,y-inner,2*inner,2*inner)
+      ctx.restore()
+    }
     if(focused){
       ctx.lineWidth=2
       ctx.beginPath()
-      ctx.arc(x,y,15,0,Math.PI*2)
+      ctx.arc(x,y,radius+3,0,Math.PI*2)
       ctx.strokeStyle='white'
       ctx.stroke()
     }
+    if(icon) continue
     const rgb=parseInt(fill.slice(1),16)
     const brightness=(rgb>>16)*0.299+((rgb>>8)&255)*0.587+(rgb&255)*0.114
     ctx.fillStyle=pos.hp && brightness>=128?'#081321':'white'
@@ -1681,18 +1792,19 @@ function drawReplay(){
   }
   if($('mapNames').checked || focusId){
     ctx.font='12px "Microsoft JhengHei",sans-serif'
-    for(const {p,x,y,pos} of markers.slice().reverse()){
+    for(const {p,x,y,pos,icon} of markers.slice().reverse()){
       if(focusId && p.guid!==focusId) continue
       const name=p.name.split('-')[0], width=ctx.measureText(name).width+10
       const cx=Math.min(w-width/2,Math.max(width/2,x))
-      for(const offset of [-22,22,-43,43]){
+      const gap=icon?specRadius+13:22
+      for(const offset of [-gap,gap,-gap-21,gap+21]){
         const cy=y+offset, l=cx-width/2, r=cx+width/2
         if(cy<10 || cy>h-10 || occupied.some(([a,b,c,d])=>l<c && r>a && cy-10<d && cy+10>b)) continue
         occupied.push([l,cy-10,r,cy+10])
         ctx.globalAlpha=pos.alpha
         ctx.strokeStyle=p.color
         ctx.lineWidth=1
-        ctx.beginPath();ctx.moveTo(x,y+Math.sign(offset)*10);ctx.lineTo(cx,cy);ctx.stroke()
+        ctx.beginPath();ctx.moveTo(x,y+Math.sign(offset)*(icon?specRadius:10));ctx.lineTo(cx,cy);ctx.stroke()
         ctx.fillStyle='#07111dee'
         ctx.fillRect(l,cy-9,width,18)
         ctx.fillStyle=playerClass(p.guid)[1]
@@ -1738,7 +1850,7 @@ $('hideAll').onclick=()=>{
   for(const p of replayTracks) p.box.checked=false
   focusPlayer('')
 }
-$('zoom').onchange=$('mapNames').onchange=$('trails').onchange=drawReplay
+$('mapSpecs').onchange=$('zoom').onchange=$('mapNames').onchange=$('trails').onchange=drawReplay
 window.addEventListener('resize',drawReplay)
 document.addEventListener('visibilitychange',()=>{if(document.hidden) stopReplay()})
 function selectMap(index){
