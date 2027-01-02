@@ -59,17 +59,6 @@ aside{padding:16px}
 #chart button:hover i{background:var(--gold)}
 time,#axis{font:14px Consolas,monospace;font-variant-numeric:tabular-nums}
 #axis{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:6px}
-.scroll{overflow:auto;max-height:60vh}
-table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:14px}
-th,td{padding:11px 16px;border-bottom:1px solid var(--line)}
-th{background:#1c293b;position:sticky;top:0;color:#b8c7da;font-weight:500;z-index:1}
-td:first-child{color:var(--mint);position:relative;padding-left:30px}
-td:first-child:before{content:"";position:absolute;left:16px;top:0;height:100%;border-left:1px solid #305258}
-td:first-child:after{content:"";position:absolute;left:13px;top:calc(50% - 3px);width:7px;height:7px;background:var(--mint);border-radius:50%}
-td:nth-child(4){color:var(--gold);font-weight:600}
-tr:hover{background:#19283b}
-td small{margin-left:6px;font-size:12px}
-.start{color:#bba9ff}
 [hidden]{display:none!important}
 @media(max-width:850px){#layout{grid-template-columns:1fr}#maps{display:flex;max-height:none}#maps button{min-width:206px}.filters{grid-template-columns:1fr}.pad{padding:14px}h1{font-size:18px}}
 
@@ -79,7 +68,6 @@ aside{padding:4px 16px;margin-bottom:14px;line-height:20px}
 #maps{display:flex;margin-top:2px;max-height:none}
 #maps button{min-width:208px;margin:0;padding-block:4px}
 #maps small{white-space:nowrap;margin-top:1px;line-height:17px}
-#view{color:var(--mint)}
 #picks{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
 .pick{display:inline-flex;align-items:center;font-size:13px;border:1px solid currentColor;border-radius:8px;background:#0c1522;cursor:grab;user-select:none}
 .pick span{padding:5px 3px 5px 10px}
@@ -117,9 +105,6 @@ dialog button{margin-top:12px}
 .cast i{position:relative;height:33px;overflow:hidden}
 .cast i img{position:absolute;inset:0;width:100%;height:100%}
 #online{display:inline-block;width:auto;height:auto;accent-color:var(--mint)}
-#jobs{max-height:55vh;overflow:auto}
-#jobs label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
-#jobs select{flex:none}
 #multi{min-width:0}
 #add{display:flex;align-items:center;justify-content:space-between;width:100%;height:42px;margin-top:4px}
 #add::after{content:"▾";color:var(--muted)}
@@ -130,7 +115,6 @@ dialog button{margin-top:12px}
 #playerMenu label:has(:checked){background:#173337}
 #playerMenu label:has(:disabled){opacity:.5;cursor:default}
 #playerMenu input{flex:none;margin:0;width:16px;height:16px;accent-color:var(--mint);cursor:inherit}
-#jobDialog{width:min(520px,95vw)}
 #heads small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .playerHeading{display:flex;align-items:center;gap:6px;max-width:100%;padding:0;border:0;background:transparent;cursor:pointer}
 .playerHeading span{flex:none;width:24px;height:24px;border-radius:50%;font:18px/24px "Segoe UI Symbol",sans-serif;background:transparent}
@@ -231,7 +215,7 @@ dialog button{margin-top:12px}
 <h3>場次與起算時間</h3>
 <p>每段地圖紀錄從 00:00 開始計時，包含戰場開門前的準備時間。只列出有玩家施法且持續至少 30 秒的場次，並排除銀月城。</p>
 <h3>玩家、職業與隊伍</h3>
-<p>只列出玩家本人的施法，不含寵物與 NPC。系統依技能推測職業，可用「校正職業」修正。比較清單會隱藏未知職業，最多可選 6 人。拖曳已選標籤可調整欄位順序。</p>
+<p>只列出玩家本人的施法，不含寵物與 NPC。系統依技能推測職業。比較清單會隱藏未知職業，最多可選 6 人。拖曳已選標籤可調整欄位順序。</p>
 <p>系統依敵我旗標與施法目標推測隊伍。A 隊是記錄者所在的一方，B 隊是對方。無法判定時不標記。</p>
 <h3>時間軸與事件間隔</h3>
 <p>綠色代表成功施放，橘色代表開始施法，暗紅色代表打斷或被打斷，鮮紅色代表死亡。Δ 表示同一玩家與上一筆可見事件的時間差。長空檔會縮短，密集事件會展開，請以卡片時間為準。</p>
@@ -243,9 +227,9 @@ dialog button{margin-top:12px}
 <p>依已分類的減益效果計算，包含沉默、定身與繳械。控場線不受施法篩選影響。刷新不會重複計時，若缺少起點則從首次刷新計算。若缺少解除紀錄，僅以套用或刷新後 10 秒內的死亡作為終點，其他未結束的區間略過。統計中重疊時間只算一次。</p>
 <h3>推定施放</h3>
 <p>藍色虛線卡片代表從玩家施加的控場效果推定的施法。若附近已有對應的成功施放，就不再補記。時間以效果套用為準，可能晚於實際施法。群體技能短時間內命中多人會合併顯示。部分被動效果、延遲陷阱與來源不明的事件會略過。</p>
-<p>「全部事件」包含推定施放，也可選「僅顯示推定施放」。技能統計會分開列出推定次數，原始表格與成功施放總數維持不變。</p>
+<p>「全部事件」包含推定施放，也可選「僅顯示推定施放」。技能統計會分開列出推定次數，成功施放總數維持不變。</p>
 <h3>技能施放次數</h3>
-<p>開始施法與成功施放可能屬於同一次施法。點擊玩家名稱或 ⓘ，可查看該場依技能 ID 統計的成功施放次數。統計不受搜尋或事件篩選影響。時間軸和統計都會略過已隱藏的技能，表格仍保留原始施法紀錄。</p>
+<p>開始施法與成功施放可能屬於同一次施法。點擊玩家名稱或 ⓘ，可查看該場依技能 ID 統計的成功施放次數。統計不受搜尋或事件篩選影響。時間軸和統計都會略過已隱藏的技能。</p>
 <h3>死亡與致命一擊</h3>
 <p>只計入明確標示為非假死的玩家死亡事件。卡片右下角的「☠ 死亡」表示目標死亡。系統會比對施法者、目標和技能 ID，確認施放後 3 秒內有單體致命傷害，且命中後 1 秒內有死亡紀錄才標記。</p>
 </div>
@@ -295,14 +279,13 @@ dialog button{margin-top:12px}
 </section>
 <section id="timePane">
 <div class="pad">
-<nav><div><small id="period"></small><h2 id="title"></h2></div><div class="flex"><span id="summary"></span><button id="editJobs">校正職業</button><button id="view">切換至表格</button></div></nav>
+<nav><div><small id="period"></small><h2 id="title"></h2></div></nav>
 <div class="filters">
 <div id="multi">
 <small>比較玩家</small>
 <button id="add" type="button" popovertarget="playerMenu">選擇玩家</button>
 <div id="playerMenu" popover="auto" role="group" aria-label="比較玩家，最多選擇六位"></div>
 </div>
-<label id="single" hidden>玩家<select id="player"></select></label>
 <label>施法事件<select id="mode"><option value="0">成功施放</option><option value="1">開始施法</option><option id="both" value="2">全部事件（含打斷、死亡）</option><option id="deathOnly" value="4">僅顯示死亡</option><option id="inferredOnly" value="5">僅顯示推定施放</option></select></label>
 <label>技能搜尋<input id="search" type="search" placeholder="技能名稱或 ID"></label>
 </div>
@@ -316,7 +299,6 @@ dialog button{margin-top:12px}
 <div id="board"><div id="lanes"><div id="heads"></div><div id="track"><div id="ccLayer"></div><div id="cards"></div></div></div></div>
 <p id="noEvents" class="pad muted">沒有符合條件的事件。</p>
 </div>
-<dialog id="jobDialog"><h2>玩家職業</h2><small>依本檔案的施法技能推測。若有誤可手動指定，套用到同一角色的所有場次，重新匯入後重設。</small><div id="jobs"></div><form method="dialog"><button>完成</button></form></dialog>
 <dialog id="stats" closedby="any" aria-labelledby="statsName">
 <form method="dialog"><button>關閉</button></form>
 <h2 id="statsName"></h2>
@@ -324,11 +306,6 @@ dialog button{margin-top:12px}
 <div id="statsList"></div>
 </dialog>
 <dialog id="detail"><div id="info"></div><form method="dialog"><button>關閉</button></form></dialog>
-<div id="list" hidden>
-<div class="scroll" id="scroll"><table><thead><tr><th>經過時間</th><th>玩家</th><th>事件</th><th>技能</th><th>目標</th></tr></thead><tbody id="rows"></tbody></table>
-<p id="empty" class="pad muted" hidden>沒有符合條件的施法紀錄。</p></div>
-<nav class="pad"><small id="range"></small><div class="flex"><button id="prev">上一頁</button><button id="next">下一頁</button></div></nav>
-</div>
 </section>
 </div>
 </main>
@@ -716,8 +693,7 @@ function el(tag,text,cls){
   if(cls) e.className=cls
   return e
 }
-let worker, groups=[], current, filtered=[], offset=0
-const size=100
+let worker, groups=[], current, filtered=[]
 function loadFile(file){
   if(!file) return
   stopReplay()
@@ -846,10 +822,9 @@ const specRules={
 }
 const spellClass=new Map()
 classes.forEach(([,,ids],i)=>ids.forEach(id=>spellClass.set(id,i)))
-const guesses=new Map(), overrides=new Map()
+const guesses=new Map()
 function detectClasses(){
   guesses.clear()
-  overrides.clear()
   const seen=new Map()
   for(const group of groups) for(const c of group.casts.concat(group.inferred)){
     const id=Number(c.id)
@@ -865,7 +840,7 @@ function detectClasses(){
   }
 }
 function playerClass(id){
-  return classes[overrides.get(id)??guesses.get(id)] || ['未知職業','#A0B0C7']
+  return classes[guesses.get(id)] || ['未知職業','#A0B0C7']
 }
 function targetName(c,compact=false){
   const node=compact?el('em','→ '+c.target.split('-')[0]):el('span',c.target)
@@ -909,46 +884,13 @@ function playerOption([id,name]){
   return option
 }
 function updateRoster(){
-  const guid=$('player').value
-  $('player').replaceChildren(new Option('全部玩家',''),...roster.map(playerOption))
-  if(roster.some(([id])=>id===guid)) $('player').value=guid
   buildPlayerMenu()
   pickPlayers()
 }
-$('editJobs').onclick=()=>{
-  $('jobs').replaceChildren(...roster.map(([id,name])=>{
-    const row=el('label',name), select=el('select','')
-    row.style.color=playerClass(id)[1]
-    select.append(new Option('自動 · '+(classes[guesses.get(id)]?.[0]||'未知職業'),''),
-      ...classes.map(([job],i)=>new Option(job,String(i))))
-    select.value=String(overrides.get(id)??'')
-    select.onchange=()=>{
-      if(select.value==='') overrides.delete(id)
-      else overrides.set(id,Number(select.value))
-      row.style.color=playerClass(id)[1]
-      const track=replayTracks.find(p=>p.guid===id)
-      if(track){
-        track.label.style.color=playerClass(id)[1]
-        setReplaySpec(track)
-      }
-      selected=selected.filter(hasClass)
-      updateRoster()
-      if(comparing){
-        const top=$('board').scrollTop
-        filter()
-        $('board').scrollTop=top
-        drawCards()
-      }else page(offset)
-    }
-    row.append(select)
-    return row
-  }))
-  $('jobDialog').showModal()
-}
 const actions=['成功施放','開始施法','打斷','被打斷','死亡','推定施放']
-let selected=[], roster=[], positions=[], comparing=true
+let selected=[], roster=[], positions=[]
 function hasClass(id){
-  return overrides.has(id) || guesses.has(id)
+  return guesses.has(id)
 }
 const maxPlayers=6
 const playerMenu=$('playerMenu')
@@ -992,7 +934,7 @@ function buildPlayerMenu(){
 function pickPlayers(){
   const add=$('add')
   add.disabled=!playerMenu.children.length
-  add.textContent=add.disabled?'請先校正職業':'選擇玩家（'+selected.length+'/'+maxPlayers+'）'
+  add.textContent=add.disabled?'沒有可選玩家':'選擇玩家（'+selected.length+'/'+maxPlayers+'）'
   // 保留原有核取方塊，連續選取時不重設焦點與清單捲動位置。
   for(const row of playerMenu.children){
     const box=row.firstElementChild
@@ -1060,17 +1002,6 @@ function movePlayer(from,to){
   drawBoard($('board').scrollTop)
 }
 
-$('view').onclick=()=>{
-  comparing=!comparing
-  $('view').textContent=comparing?'切換至表格':'切換至多人時間軸'
-  $('single').hidden=$('list').hidden=comparing
-  $('multi').hidden=$('compare').hidden=$('picks').hidden=!comparing
-  $('deathOnly').hidden=!comparing
-  $('inferredOnly').hidden=!comparing
-  if(!comparing && ['4','5'].includes($('mode').value)) $('mode').value='2'
-  $('both').textContent=comparing?'全部事件（含打斷、死亡）':'開始與成功'
-  filter()
-}
 function elapsed(t){
   const ms=t-current.start
   return duration(ms)+'.'+String(ms%1000).padStart(3,'0')
@@ -1244,7 +1175,7 @@ function drawBoard(scrollTop=0){
   const timeline=$('showHP').checked?filtered.concat(current.warnings.filter(c=>selected.includes(c.guid))).sort((a,b)=>a.t-b.t):filtered
   const visible=timeline.length || controls.length
   $('noEvents').hidden=!!visible
-  $('noEvents').textContent=n?'沒有符合條件的事件。':'請從「比較玩家」選擇角色。若沒有可選玩家，請先校正職業。'
+  $('noEvents').textContent=n?'沒有符合條件的事件。':'請從「比較玩家」選擇角色。'
   board.hidden=!visible
   lanes.style.minWidth=(n*242)+'px'
   lanes.style.maxWidth=(n*560)+'px'
@@ -1360,7 +1291,7 @@ async function requestIcon(id){
   }
 }
 function pumpIcons(){
-  if(!$('online').checked || !comparing || $('layout').hidden) return
+  if(!$('online').checked || $('layout').hidden) return
   for(const id of iconSlots.keys()){
     if(activeIcons.size>=3) break
     if(!activeIcons.has(id) && !iconCache.has(id) && !(retryAfter.get(id)>Date.now())) requestIcon(id)
@@ -1454,7 +1385,7 @@ function setMode(mapMode){
   $('timeTab').setAttribute('aria-pressed',String(!mapMode))
   $('mapTab').setAttribute('aria-pressed',String(mapMode))
   if(mapMode) drawReplay()
-  else if(comparing) drawCards()
+  else drawCards()
 }
 $('timeTab').onclick=()=>setMode(false)
 $('mapTab').onclick=()=>setMode(true)
@@ -1860,25 +1791,22 @@ function selectMap(index){
   $('period').textContent=clock(current.start)+' – '+clock(current.end).slice(6)+(current.id?'　·　ID '+current.id:'')
   const players=new Map(current.casts.concat(current.deaths,current.inferred).map(c=>[c.guid,c.player]))
   teams=identifyTeams(current.casts.concat(current.inferred))
-  $('summary').textContent=teams.size?'A隊 我方／B隊 對方':''
-  $('summary').hidden=!teams.size
   roster=Array.from(players).sort((a,b)=>(teams.get(a[0])||'Z').localeCompare(teams.get(b[0])||'Z') || a[1].localeCompare(b[1],'zh-TW'))
   const totals=new Map()
   for(const c of current.casts) totals.set(c.guid,(totals.get(c.guid)||0)+1)
   selected=Array.from(players.keys()).filter(hasClass).sort((a,b)=>(totals.get(b)||0)-(totals.get(a)||0)).slice(0,3)
-  $('player').value=''
   updateRoster()
   prepareReplay()
   $('search').value=''
   filter()
 }
 function filter(){
-  const guid=$('player').value, mode=+$('mode').value, q=$('search').value.trim().toLowerCase()
+  const mode=+$('mode').value, q=$('search').value.trim().toLowerCase()
   let events=current.casts
-  if(comparing && mode===2) events=events.concat(current.interrupts,current.deaths,current.inferred).sort((a,b)=>a.t-b.t)
-  if(comparing && mode===4) events=current.deaths
-  if(comparing && mode===5) events=current.inferred
-  filtered=events.filter(c=>(comparing?selected.includes(c.guid) && !hiddenSkill(c):!guid||c.guid===guid)&&(mode===2||c.kind===mode)&&(!q||c.spell.toLowerCase().includes(q)||c.id.includes(q)))
+  if(mode===2) events=events.concat(current.interrupts,current.deaths,current.inferred).sort((a,b)=>a.t-b.t)
+  if(mode===4) events=current.deaths
+  if(mode===5) events=current.inferred
+  filtered=events.filter(c=>selected.includes(c.guid) && !hiddenSkill(c)&&(mode===2||c.kind===mode)&&(!q||c.spell.toLowerCase().includes(q)||c.id.includes(q)))
   const span=Math.max(1,current.end-current.start)
   const n=Math.min(80,Math.ceil(span/1000))
   const bins=Array.from({length:n},()=>({count:0}))
@@ -1894,48 +1822,16 @@ function filter(){
     bar.style.height=(bin.count?Math.max(3,100*bin.count/peak):0)+'%'
     b.append(bar)
     b.onclick=()=>{
-      if(comparing){
-        const pos=positions.find(p=>p.c===filtered[bin.first])
-        $('board').scrollTop=Math.max(0,pos.y-8)
-        $('board').scrollIntoView({block:'nearest'})
-        return
-      }
-      page(Math.floor(bin.first/size)*size)
-      const row=$('rows').children[bin.first%size]
-      $('scroll').scrollTop=row.offsetTop-$('rows').children[0].offsetTop
-      row.style.background='#24434c'
+      const pos=positions.find(p=>p.c===filtered[bin.first])
+      $('board').scrollTop=Math.max(0,pos.y-8)
+      $('board').scrollIntoView({block:'nearest'})
     }
     return b
   }))
   $('axis').replaceChildren(...[0,.25,.5,.75,1].map(x=>el('span',duration(span*x))))
-  if(comparing) drawBoard()
-  else {iconSlots.clear();page(0)}
+  drawBoard()
 }
-function page(start){
-  offset=Math.max(0,start)
-  const list=filtered.slice(offset,offset+size)
-  $('rows').replaceChildren(...list.map(c=>{
-    const row=el('tr',''),time=el('time',duration(c.t-current.start)+'.'+String((c.t-current.start)%1000).padStart(3,'0'))
-    time.title=clock(c.t)
-    row.insertCell().append(time)
-    const playerCell=row.insertCell()
-    playerCell.textContent=c.player
-    playerCell.style.color=playerClass(c.guid)[1]
-    playerCell.title=playerClass(c.guid)[0]
-    row.append(el('td',c.kind?'開始施法':'成功施放',c.kind?'start':'muted'))
-    row.insertCell().append(c.spell,el('small','#'+c.id))
-    row.insertCell().append(targetName(c))
-    return row
-  }))
-  $('scroll').scrollTop=0
-  $('empty').hidden=!!list.length
-  $('range').textContent=list.length?fmt(offset+1)+' – '+fmt(offset+list.length)+' / '+fmt(filtered.length)+' 筆':'0 筆'
-  $('prev').disabled=!offset
-  $('next').disabled=offset+size>=filtered.length
-}
-$('prev').onclick=()=>page(offset-size)
-$('next').onclick=()=>page(offset+size)
-$('player').onchange=$('mode').onchange=$('search').oninput=filter
+$('mode').onchange=$('search').oninput=filter
 $('choose').onclick=$('replace').onclick=()=>$('file').click()
 $('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''}
 document.ondragover=e=>{if(movingPlayer) return;e.preventDefault();document.body.classList.add('drag')}
