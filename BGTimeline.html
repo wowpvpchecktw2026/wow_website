@@ -166,6 +166,7 @@ dialog button{margin-top:12px}
 .replayHead,#transport{padding:14px 18px}
 .replayHead input{width:auto;height:auto;display:inline;margin:0;accent-color:var(--mint)}
 .ally{color:#66c6ff}.enemy{color:#ffffff}
+#positionHint{margin:0 18px 12px;color:var(--gold);font-size:14px}
 #arena{display:grid;grid-template-columns:minmax(175px,17%) minmax(0,1fr) minmax(175px,17%);border-block:1px solid var(--line);height:clamp(430px,62vh,840px)}
 #field{position:relative;min-width:0;min-height:0;background:radial-gradient(ellipse at center,#152d3d,#091422)}
 #pitch{display:block;width:100%;height:100%;cursor:crosshair}
@@ -257,6 +258,7 @@ dialog button{margin-top:12px}
 <label>視野 <select id="zoom"><option value="1.6" selected>自動放大</option><option value="1">全場</option></select></label></div></nav>
 <p id="noCoords" class="pad" hidden>這個場次沒有可用的位置資料。請選擇含進階戰鬥紀錄的檔案。</p>
 <div id="replayBody">
+<p id="positionHint">若隊友距離太遠，或敵方玩家正在潛行，地圖可能無法顯示其正確位置。</p>
 <div id="arena">
 <div id="allies" class="squad"></div>
 <div id="field"><canvas id="pitch" aria-label="玩家位置俯視圖"></canvas><div id="waiting" hidden>此刻沒有可用的位置紀錄</div></div>
@@ -1098,7 +1100,7 @@ function showStats(guid,name){
   $('stats').showModal()
   list.scrollTop=0
 }
-const ccColors={'昏迷':'#ffda61','恐懼':'#c191ff','癱瘓':'#ff686e','迷惑':'#ff9d50','沉默':'#999','定身':'#52e3a1','繳械':'#bcc8d7'}
+const ccColors={'昏迷':'#ffda61','恐懼':'#c191ff','癱瘓':'#ff686e','迷惑':'#ff9d50','沉默':'#d9a4ff','定身':'#52e3a1','繳械':'#bcc8d7'}
 $('ccLegend').replaceChildren(...Object.entries(ccColors).map(([type,color])=>{
   const item=el('span',type)
   item.style.color=color
