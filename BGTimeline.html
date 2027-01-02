@@ -57,7 +57,7 @@ aside{padding:16px}
 #chart i{width:100%;background:#48b8b0;border-radius:2px 2px 0 0}
 #chart button:hover{background:#31465c}
 #chart button:hover i{background:var(--gold)}
-time,#axis,#count{font:14px Consolas,monospace;font-variant-numeric:tabular-nums}
+time,#axis{font:14px Consolas,monospace;font-variant-numeric:tabular-nums}
 #axis{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:6px}
 .scroll{overflow:auto;max-height:60vh}
 table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:14px}
@@ -88,6 +88,7 @@ aside{padding:4px 16px;margin-bottom:14px;line-height:20px}
 .pick.moving{opacity:.45}
 .pick.before{box-shadow:-3px 0 var(--mint)}
 .pick.after{box-shadow:3px 0 var(--mint)}
+.chartHint{display:block;text-align:right}
 #chart{height:50px}
 #board{overflow:auto;height:85vh;min-height:380px;background:#141a21;overflow-anchor:none}
 #lanes{margin:auto}
@@ -304,7 +305,7 @@ dialog button{margin-top:12px}
 <label>技能搜尋<input id="search" type="search" placeholder="技能名稱或 ID"></label>
 </div>
 <div id="picks"></div>
-<nav><b>技能時間軸　<strong id="count"></strong></b><small>點選長條跳至該時段</small></nav>
+<small class="chartHint">點選長條跳至該時段</small>
 <div id="chart"></div><div id="axis"></div>
 </div>
 <div id="compare">
@@ -1766,7 +1767,6 @@ function filter(){
   if(comparing && mode===4) events=current.deaths
   if(comparing && mode===5) events=current.inferred
   filtered=events.filter(c=>(comparing?selected.includes(c.guid) && !hiddenSkill(c):!guid||c.guid===guid)&&(mode===2||c.kind===mode)&&(!q||c.spell.toLowerCase().includes(q)||c.id.includes(q)))
-  $('count').textContent=fmt(filtered.length)+' 筆'
   const span=Math.max(1,current.end-current.start)
   const n=Math.min(80,Math.ceil(span/1000))
   const bins=Array.from({length:n},()=>({count:0}))
