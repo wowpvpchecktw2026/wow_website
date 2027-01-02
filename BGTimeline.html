@@ -160,7 +160,8 @@ dialog button{margin-top:12px}
 #positionHint{margin:0 18px;justify-content:space-between;row-gap:4px;color:var(--gold);font-size:14px}
 #arena{display:grid;grid-template-columns:minmax(245px,20%) minmax(0,1fr) minmax(245px,20%);border-block:1px solid var(--line);height:clamp(430px,62vh,840px)}
 #field{position:relative;min-width:0;min-height:0;background:radial-gradient(ellipse at center,#152d3d,#091422)}
-#pitch{display:block;width:100%;height:100%;cursor:crosshair}
+#pitch{display:block;width:100%;height:100%;cursor:grab;touch-action:none;user-select:none}
+#pitch:active{cursor:grabbing}
 #waiting{position:absolute;top:45%;width:100%;text-align:center;color:var(--muted);pointer-events:none}
 .squad{container-type:inline-size;overflow:auto;padding:8px;background:#101a29;min-height:0}
 .squad button{display:flex;gap:7px;align-items:center;width:100%;padding:7px 5px;border:1px solid transparent;background:none;text-align:left;font-size:14px}
@@ -207,7 +208,7 @@ dialog button{margin-top:12px}
 <h3>適用範圍</h3>
 <p>本頁面主要用於分析戰場紀錄，尚未針對單排競技場的 6 回合賽制特別調整顯示方式。</p>
 <h3>戰場位置回放</h3>
-<p>座標圖北方朝上，不含地形。在地圖上向上滾動滑鼠滾輪，以游標位置為中心放大，向下滾動縮小（100%～400%）。點選「重設視野」或切換場次可回到全場。每場預設勾選雙方所有有位置紀錄的玩家，與時間軸分開設定。取消勾選可隱藏該玩家的圓點、名稱與軌跡。點擊名字可顯示並聚焦該玩家。玩家名稱、專精圖示外框與一般圓點底色代表職業，名稱連接線與移動軌跡以藍色表示 A 隊、白色表示 B 隊。圓點編號對應兩側名單，灰色問號代表隊伍未判定。名單顯示最近一次血量快照。「最近施法目標」列出過去 5 秒內最後一次成功對玩家施法的對象，包含自己。這可能與當時選取的目標不同。滑鼠移至目標名稱可查看技能和時間。玩家名稱旁的 [恐懼]、[昏迷] 等標記代表當下受到的控場，分類、顏色和起訖時間與時間軸一致。</p>
+<p>座標圖北方朝上，不含地形。按住滑鼠左鍵拖曳可平移地圖，單擊玩家圖示可切換聚焦。在地圖上向上滾動滑鼠滾輪，以游標位置為中心放大，向下滾動縮小（100%～400%）。點選「重設視野」或切換場次可回到全場。每場預設勾選雙方所有有位置紀錄的玩家，與時間軸分開設定。取消勾選可隱藏該玩家的圓點、名稱與軌跡。點擊名字可顯示並聚焦該玩家。玩家名稱、專精圖示外框與一般圓點底色代表職業，名稱連接線與移動軌跡以藍色表示 A 隊、白色表示 B 隊。圓點編號對應兩側名單，灰色問號代表隊伍未判定。名單顯示最近一次血量快照。「最近施法目標」列出過去 5 秒內最後一次成功對玩家施法的對象，包含自己。這可能與當時選取的目標不同。滑鼠移至目標名稱可查看技能和時間。玩家名稱旁的 [恐懼]、[昏迷] 等標記代表當下受到的控場，分類、顏色和起訖時間與時間軸一致。</p>
 <p>專精依當場玩家本人成功施放的代表技能推估，至少需 2 次且只符合一種專精。將滑鼠移至名單上的玩家可查看依據。結果可能有誤，技能不足、專精衝突、關閉圖示或圖片無法載入時，顯示職業色編號圓點。專精圖示僅以圖示檔名向 Wowhead 查詢。</p>
 <p>位置僅在部分戰鬥事件發生時更新。相距 2 秒以內的短距離移動會平滑補間。超過 2 秒以「舊」標示並淡出，5 秒後隱藏圓點。尚無座標或座標已過期時顯示「未知」。沒有座標不代表玩家已離場或隱形。切換分頁會暫停回放，選擇其他場次會定位到第一筆座標。「跳至交戰」會移至第一次以對方玩家為目標的成功施法。</p>
 <p>「👻 隱形」表示紀錄出現潛行、隱形、影遁、偽裝或消失等效果。效果解除、被打破或玩家死亡時停止標示。缺少解除紀錄時，推估至下次對敵方玩家成功施法，最長 30 秒。隱形期間仍依實際座標更新圓點。</p>
@@ -258,7 +259,7 @@ dialog button{margin-top:12px}
 <label><input type="checkbox" id="mapSpecs" checked> 專精圖示</label>
 <label><input type="checkbox" id="mapNames" checked> 名稱</label>
 <label><input type="checkbox" id="trails" checked> 移動軌跡</label>
-<small>滾輪縮放 <span id="zoomLevel">100%</span></small><button id="resetZoom">重設視野</button></div></nav>
+<small>左鍵拖曳平移 · 滾輪縮放 <span id="zoomLevel">100%</span></small><button id="resetZoom">重設視野</button></div></nav>
 <p id="noCoords" class="pad" hidden>這個場次沒有可用的位置資料。請選擇含進階戰鬥紀錄的檔案。</p>
 <div id="replayBody">
 <div id="positionHint" class="flex">
@@ -1378,6 +1379,7 @@ function stopReplay(){
   $('play').textContent='▶ 播放'
 }
 function setMode(mapMode){
+  endMapDrag()
   stopReplay()
   replayOpen=mapMode
   $('timePane').hidden=mapMode
@@ -1446,7 +1448,7 @@ function setReplaySpec(p){
   p.spec=spec && spec.hits.reduce((sum,h)=>sum+h.count,0)>=2?spec:null
   p.row.title=p.name+' · '+job+(p.spec?' · 推估專精：'+p.spec.name+'（'+p.spec.hits.map(h=>h.spell).join('、')+'）':' · 專精未判定')
 }
-const specImages=new Map(), specRadius=14
+const specImages=new Map()
 function replayIcon(spec){
   if(!spec || !$('mapSpecs').checked || !$('online').checked) return null
   if(!specImages.has(spec.icon)){
@@ -1462,6 +1464,7 @@ function replayIcon(spec){
   return img?.complete && img.naturalWidth?img:null
 }
 function prepareReplay(){
+  endMapDrag()
   stopReplay()
   cursor=0
   focusId=''
@@ -1675,8 +1678,11 @@ function drawReplay(){
     snapshots.some(Boolean)?'玩家在視野外，請縮小地圖或重設視野':'此刻沒有可用的位置紀錄'
   $('waiting').hidden=!!markers.length
   markers.sort((a,b)=>Number(a.p.guid===focusId)-Number(b.p.guid===focusId))
+  // 圖示隨視野放大，直徑從 22px 增至 44px，減少密集交戰時的遮擋。
+  const specRadius=11*Math.sqrt(extent.zoom)
   const occupied=markers.map(m=>{
     m.icon=m.pos.hp?replayIcon(m.p.spec):null
+    m.hitRadius=m.icon?Math.max(14,specRadius):14
     const r=m.icon?specRadius+1:10
     return [m.x-r,m.y-r,m.x+r,m.y+r]
   })
@@ -1741,9 +1747,8 @@ function drawReplay(){
 function setReplayZoom(zoom,x=0,y=0){
   if(!replayOpen || !replayTracks.length) return
   const next=Math.max(1,Math.min(4,zoom))
-  const ratio=next/extent.zoom, limit=(next-1)/2
-  // 保持游標下的座標不動，縮小至全場邊界時限制偏移。
-  const shift=(offset,anchor)=>Math.max(-limit,Math.min(limit,offset*ratio+anchor*(1-ratio)))
+  const ratio=next/extent.zoom
+  const shift=(offset,anchor)=>limitPan(offset*ratio+anchor*(1-ratio),next)
   extent.dx=shift(extent.dx,x)
   extent.dy=shift(extent.dy,y)
   extent.zoom=next
@@ -1753,16 +1758,57 @@ function setReplayZoom(zoom,x=0,y=0){
 $('pitch').addEventListener('wheel',e=>{
   if(!replayOpen || !replayTracks.length || e.ctrlKey || e.metaKey || !e.deltaY) return
   e.preventDefault()
+  if(mapDrag) return
   const canvas=$('pitch')
   const unit=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1
   const delta=Math.max(-120,Math.min(120,e.deltaY*unit))
   setReplayZoom(extent.zoom*Math.exp(-delta*0.002),e.offsetX/canvas.clientWidth-0.5,e.offsetY/canvas.clientHeight-0.5)
 },{passive:false})
-$('resetZoom').onclick=()=>setReplayZoom(1)
-$('pitch').onclick=e=>{
-  const hit=markers.slice().reverse().find(m=>Math.hypot(e.offsetX-m.x,e.offsetY-m.y)<=14)
-  focusPlayer(hit?.p.guid||'')
+// 全場比例也能平移，最多將原視野的邊緣移至畫面中心。
+function limitPan(value,zoom){
+  return Math.max(-zoom/2,Math.min(zoom/2,value))
 }
+const pitch=$('pitch')
+let mapDrag=null
+function endMapDrag(){
+  if(!mapDrag) return
+  const {id}=mapDrag
+  mapDrag=null
+  if(pitch.hasPointerCapture(id)) pitch.releasePointerCapture(id)
+}
+$('resetZoom').onclick=()=>{
+  if(!replayTracks.length) return
+  endMapDrag()
+  extent.dx=extent.dy=0
+  setReplayZoom(1)
+}
+pitch.onpointerdown=e=>{
+  if(e.button!==0 || mapDrag || !replayOpen || !replayTracks.length) return
+  const hit=markers.slice().reverse().find(m=>Math.hypot(e.offsetX-m.x,e.offsetY-m.y)<=m.hitRadius)
+  pitch.setPointerCapture(e.pointerId)
+  mapDrag={id:e.pointerId,x:e.clientX,y:e.clientY,dx:extent.dx,dy:extent.dy,hit:hit?.p.guid||'',moved:false}
+}
+function panMap(e){
+  if(!mapDrag || e.pointerId!==mapDrag.id) return
+  const x=e.clientX-mapDrag.x, y=e.clientY-mapDrag.y
+  if(!mapDrag.moved && Math.hypot(x,y)<4) return
+  mapDrag.moved=true
+  extent.dx=limitPan(mapDrag.dx+x/pitch.clientWidth,extent.zoom)
+  extent.dy=limitPan(mapDrag.dy+y/pitch.clientHeight,extent.zoom)
+  drawReplay()
+}
+pitch.onpointermove=panMap
+pitch.onpointerup=e=>{
+  if(!mapDrag || e.pointerId!==mapDrag.id) return
+  panMap(e)
+  const {moved,hit}=mapDrag
+  endMapDrag()
+  if(!moved) focusPlayer(hit)
+}
+pitch.onpointercancel=pitch.onlostpointercapture=e=>{
+  if(mapDrag?.id===e.pointerId) endMapDrag()
+}
+window.addEventListener('blur',endMapDrag)
 function seekReplay(ms){
   const end=current.end-current.start
   cursor=Math.max(0,Math.min(end,ms))
